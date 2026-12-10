@@ -620,10 +620,10 @@ function num(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,","
 var FOODS={
   bhat:{n:"Bhat (boiled rice)",k:1.09,p:0.021,f:0.001,c:0.243,g:["100 g cooked rice",100],lbl:function(q){return Math.round(q)+" g cooked rice (or about "+nf(Math.round(q*1.09/119*2)/2)+" ruti)"}},
   roti:{n:"Ruti (atta)",k:119,p:4.2,f:0.6,c:24.3,g:["1 ruti (35 g atta)",1],lbl:function(q){return q+" ruti"}},
-  dal:{n:"Masur dal",k:135,p:8.3,f:4.7,c:13,g:["1 bowl (30 g dry dal, 1 tsp oil)",1],lbl:function(q){return nf(q)+(q===1?" bowl":" bowls")}},
-  egg:{n:"Egg (boiled or half-fry)",k:67,p:7.2,f:4.2,c:0,g:["1 egg",1],lbl:function(q){return q+(q===1?" egg":" eggs")}},
-  chicken:{n:"Murgir mangsho (skinless)",k:146,p:22.3,f:6.3,c:0,g:["100 g raw weight, curry with 1 tsp oil",1],lbl:function(q){return Math.round(q*100)+" g meat (raw weight)"}},
-  fish:{n:"Rui or tilapia mach",k:145,p:20.6,f:7,c:0,g:["100 g raw weight, curry with 1 tsp oil",1],lbl:function(q){return Math.round(q*100)+" g fish (raw weight)"}},
+  dal:{n:"Masur dal",k:145,p:7.5,f:4.8,c:18,r:1,g:["1 bowl (30 g dry dal, 1 tsp oil)",1],lbl:function(q){return nf(q)+(q===1?" bowl":" bowls")}},
+  egg:{n:"Egg (boiled or half-fry)",k:72,p:6.5,f:5,c:0.4,r:1,g:["1 egg",1],lbl:function(q){return q+(q===1?" egg":" eggs")}},
+  chicken:{n:"Murgir mangsho (skinless)",k:170,p:20.5,f:9.5,c:0,r:1,g:["100 g raw weight, curry with 1 tsp oil",1],lbl:function(q){return Math.round(q*100)+" g meat (raw weight)"}},
+  fish:{n:"Rui or tilapia mach",k:132,p:18,f:6.3,c:0,r:1,g:["100 g raw weight, curry with 1 tsp oil",1],lbl:function(q){return Math.round(q*100)+" g fish (raw weight)"}},
   milk:{n:"Dudh (milk)",k:126,p:6.2,f:7.5,c:8.6,g:["1 glass (200 ml)",1],lbl:function(q){return q===1?"1 glass (200 ml)":q+" glasses"}},
   doi:{n:"Plain doi",k:60,p:3.5,f:3,c:4.5,r:1,g:["100 g (1 small bowl), unsweetened",1],lbl:function(q){return Math.round(q*100)+" g"}},
   banana:{n:"Kola (banana)",k:95,p:1.3,f:0.8,c:19.2,g:["1 medium",1],lbl:function(q){return q+(q===1?" banana":" bananas")}},
@@ -645,7 +645,10 @@ var FOODS={
   broccoli:{n:"Steamed broccoli",k:35,p:2.4,f:0.4,c:7.2,r:1,g:["1 bowl (100 g)",1],lbl:function(q){return nf(q)+(q===1?" bowl":" bowls")}},
   saladi:{n:"Green salad with olive oil",k:60,p:1.5,f:4.5,c:4,r:1,g:["1 bowl, 1 tsp olive oil",1],lbl:function(){return "1 bowl"}},
   apple:{n:"Apple",k:94,p:0.5,f:0.4,c:25,r:1,g:["1 medium",1],lbl:function(q){return q+(q===1?" apple":" apples")}},
-  olive:{n:"Olive oil",k:40,p:0,f:4.5,c:0,r:1,g:["1 teaspoon",1],lbl:function(q){return q+" tsp"}}
+  olive:{n:"Olive oil",k:40,p:0,f:4.5,c:0,r:1,g:["1 teaspoon",1],lbl:function(q){return q+" tsp"}},
+  aloo:{n:"Aloo (boiled potato)",k:130,p:2.9,f:0.2,c:30,r:1,g:["150 g, boiled",1],lbl:function(q){return Math.round(q*150)+" g, boiled"}},
+  muri:{n:"Muri (puffed rice)",k:160,p:2.4,f:0.2,c:36,r:1,g:["1 big bowl (40 g)",1],lbl:function(q){return q===1?"1 big bowl (40 g)":q+" big bowls"}},
+  khejur:{n:"Khejur (dates)",k:133,p:0.8,f:0.1,c:36,r:1,g:["2 big dates (about 50 g)",1],lbl:function(q){return Math.round(q*2)+" big dates"}}
 };
 function nut(id,q){var f=FOODS[id];return {k:f.k*q,p:f.p*q,f:f.f*q,c:f.c*q}}
 function sumM(M){var t={k:0,p:0,f:0,c:0},m,j,n;for(m in M){for(j=0;j<M[m].length;j++){n=nut(M[m][j].id,M[m][j].q);t.k+=n.k;t.p+=n.p;t.f+=n.f;t.c+=n.c}}return t}
@@ -665,7 +668,9 @@ function dietCalc(p,i,age){
   if(delta<0&&cal<floor){cal=Math.min(floor,tdee);notes.push("Calories are held at "+num(floor)+", a common minimum for adults without a doctor or dietitian.")}
   cal=Math.round(cal/10)*10;
   var ref=Math.min(w,27*m*m),gk={lose:1.8,muscle:1.8,gain:1.6,strength:1.6,fit:1.4}[g]||1.4;
+  if(age<18)gk=Math.min(gk,1.5);
   var prot=Math.round(ref*gk/5)*5;
+  prot=Math.min(prot,Math.floor(0.35*cal/4/5)*5);
   var sh=(g==="muscle"||g==="gain")?0.28:0.25;
   var fat=Math.round(cal*sh/9),carb=(cal-4*prot-9*fat)/4;
   if(carb<100){fat=Math.max(30,Math.round((cal-4*prot-400)/9));carb=Math.max(0,(cal-4*prot-9*fat)/4)}
@@ -678,15 +683,17 @@ var STY={
   bd:{pp:0.022,bcap:476,
     base:function(add,lean){add("B","egg",2);add("B","shobji",1);add("L","dal",1);add("L","fish",1);add("L","shobji",1);add("L","salad",1);add("S",lean?"doi":"milk",1);add("S","banana",1);add("D","chicken",1);add("D","shobji",1)},
     trim:function(lean){return [["S","banana"],["L","salad"],["S",lean?"doi":"milk"],["L","shobji"],["B","shobji"]]},
+    ptrim:function(lean){return [["B","egg",1],["D","chicken",0.5],["L","fish",0.5],["S",lean?"doi":"milk",1],["L","dal",1],["D","chicken",0.5]]},
     prot:function(lean){return lean?[["D","chicken",0.5],["L","fish",0.5],["S","doi",1],["B","egg",1],["L","chicken",0.5],["D","egg",1],["D","dal",1]]:[["B","egg",1],["S","milk",1],["D","chicken",0.5],["L","fish",0.5],["S","peanut",1],["D","egg",1],["L","chicken",0.5],["D","dal",1]]},
-    flex:function(lean){return lean?[["S","doi",1,1],["L","dal",1,1],["D","dal",1,1],["S","banana",1,1],["B","egg",1,1],["S","peanut",1,1],["N","milk",1,1]]:[["N","milk",1,2],["N","banana",1,1],["S","peanut",1,2],["D","egg",1,2],["L","ghee",1,1],["D","ghee",1,1],["L","dal",1,1],["D","roti",1,2],["S","doi",1,1],["S","banana",1,1],["B","egg",1,1],["N","peanut",1,1]]},
+    flex:function(lean){return lean?[["S","banana",1,1],["N","banana",1,1],["D","aloo",1,1],["S","apple",1,1],["L","roti",1,1],["D","roti",1,1],["S","muri",1,1],["S","doi",1,1],["L","dal",1,1],["D","dal",1,1],["B","egg",1,1],["S","peanut",1,1],["N","milk",1,1]]:[["N","banana",1,1],["S","banana",1,1],["B","banana",1,1],["L","ghee",1,2],["D","ghee",1,2],["D","roti",1,2],["L","roti",1,1],["S","khejur",1,1],["N","khejur",1,1],["S","aloo",1,1],["D","aloo",1,1],["S","muri",1,1],["N","milk",1,2],["S","peanut",1,2],["D","egg",1,2],["L","dal",1,1],["S","doi",1,1],["B","egg",1,1],["N","peanut",1,1]]},
     stap:function(s,kcal){if(s==="B")return {id:"roti",q:Math.max(1,Math.min(6,Math.round(kcal/119)))};return {id:"bhat",q:Math.max(50,Math.round(kcal/1.09/10)*10)}}
   },
   intl:{pp:0.03,bcap:400,
     base:function(add,lean){add("B","egg",2);add("B","milk",1);add("L","chicki",1);add("L","broccoli",1);add("L","saladi",1);add("S","greek",1);add("S","apple",1);add("D",lean?"tuna":"salmon",1);add("D","broccoli",1)},
     trim:function(){return [["S","apple"],["L","saladi"],["B","milk"],["D","broccoli"]]},
+    ptrim:function(lean){return [["L","chicki",0.5],["S","greek",1],["D",lean?"tuna":"salmon",0.5],["B","egg",1],["B","milk",1],["L","chicki",0.25]]},
     prot:function(lean){return [["L","chicki",0.5],["D",lean?"tuna":"salmon",0.5],["S","greek",1],["B","egg",1],["S","whey",1],["D","egg",1]]},
-    flex:function(lean){return lean?[["S","apple",1,1],["L","olive",1,1],["S","greek",1,1],["B","egg",1,1],["S","almond",1,1],["N","milk",1,1]]:[["N","milk",1,2],["S","pb",1,2],["N","banana",1,1],["S","almond",1,2],["D","avocado",1,1],["L","olive",1,2],["D","olive",1,1],["S","apple",1,1],["B","egg",1,1],["S","greek",1,1],["S","whey",1,1],["N","pb",1,1],["N","almond",1,1]]},
+    flex:function(lean){return lean?[["S","apple",1,1],["N","banana",1,1],["B","banana",1,1],["L","olive",1,1],["D","olive",1,1],["D","avocado",1,1],["S","greek",1,1],["B","egg",1,1],["S","almond",1,1],["N","milk",1,1]]:[["N","banana",1,1],["S","apple",1,1],["B","banana",1,1],["L","olive",1,2],["D","olive",1,2],["D","avocado",1,1],["L","avocado",1,1],["S","khejur",1,1],["N","khejur",1,1],["S","pb",1,2],["N","pb",1,2],["S","almond",1,2],["N","milk",1,2],["B","egg",1,1],["S","greek",1,1],["S","whey",1,1],["N","almond",1,1]]},
     stap:function(s,kcal){if(s==="B")return {id:"oats",q:Math.max(30,Math.round(kcal/3.89/5)*5)};if(s==="L")return {id:"pasta",q:Math.max(50,Math.round(kcal/1.58/10)*10)};return {id:"sweetpotato",q:Math.max(80,Math.round(kcal/0.9/10)*10)}}
   }
 };
@@ -694,14 +701,20 @@ var STY={
 function buildDiet(p,cal,prot){
   var sty=STY[p.cuisine]||STY.bd,ap=APPS[p.app]||APPS.mid,lean=(p.goal==="lose");
   var M={B:[],L:[],S:[],D:[],N:[]};
+  /* protein ceiling: the plan may go a little over the target (up to 20%) but never above 2 g per kg of real weight */
+  var pmax=Math.min(prot*1.2,2*parseFloat(p.w));
   function add(m,id,q){var a=M[m],j;for(j=0;j<a.length;j++){if(a[j].id===id){a[j].q+=q;return}}a.push({id:id,q:q})}
   function drop(m,id){var a=M[m],j;for(j=0;j<a.length;j++){if(a[j].id===id){a.splice(j,1);return}}}
+  function cut(m,id,by){var a=M[m],j;for(j=0;j<a.length;j++){if(a[j].id===id){a[j].q-=by;if(a[j].q<0.2)a.splice(j,1);return}}}
   sty.base(add,lean);
   var order=sty.prot(lean),fx=sumM(M),minS=Math.max(200,0.2*cal),j,o;
   var trim=sty.trim(lean),ti=0;
   while(fx.k+minS>cal&&ti<trim.length){drop(trim[ti][0],trim[ti][1]);ti++;fx=sumM(M)}
   /* the staples are capped by the person's usual plate, in kcal */
   var kB=sty.bcap*ap[2],kL=ap[0]*1.09,kD=ap[1]*1.09;
+  /* the base day is sized for an average adult: for a small protein target, cut its protein-heavy items first */
+  var pt=sty.ptrim(lean),pi=0;
+  while(fx.p+Math.min(cal-fx.k,kB*0.5+kL+kD)*sty.pp>pmax&&pi<pt.length){cut(pt[pi][0],pt[pi][1],pt[pi][2]);pi++;fx=sumM(M)}
   /* staples carry some protein too, so count that before adding more protein foods */
   for(j=0;j<order.length;j++){
     if(fx.p+Math.min(cal-fx.k,kB*0.5+kL+kD)*sty.pp>=prot*0.97)break;
@@ -715,12 +728,16 @@ function buildDiet(p,cal,prot){
   function setStaples(){stK=0;["B","L","D"].forEach(function(s){var it=sty.stap(s,tk[s]);st[s]=it;stK+=nut(it.id,it.q).k})}
   setStaples();
   /* calories the capped staples cannot cover go to other foods, in priority order */
+  var curP,fpr;
+  function stP(){var t=0;["B","L","D"].forEach(function(s){t+=nut(st[s].id,st[s].q).p});return t}
   var left=cal-fx.k-stK,cnt={},guard=0,flex=sty.flex(lean),hit,fi,f,key,fk;
   while(left>70&&guard++<40){
     hit=false;
     for(fi=0;fi<flex.length;fi++){
       f=flex[fi];key=f[0]+f[1];fk=FOODS[f[1]].k*f[2];
       if((cnt[key]||0)>=f[3]||fk>left+40)continue;
+      fpr=FOODS[f[1]].p*f[2];curP=sumM(M).p+stP();
+      if(fpr>4.5&&curP+fpr>pmax)continue;
       add(f[0],f[1],f[2]);cnt[key]=(cnt[key]||0)+1;left-=fk;hit=true;break;
     }
     if(!hit)break;
@@ -784,15 +801,15 @@ var TIPS={
   all:["Drink 2.5 to 3 litres of water a day, more in summer and on training days.","Sleep 7 to 8 hours. Poor sleep makes hunger harder to control and slows recovery."]
 };
 var GUIDE={
-  bd:[["Protein foods",["chicken","fish","egg","dal","milk","doi","peanut"]],["Carbs",["bhat","roti","banana"]],["Vegetables and fats",["shobji","salad","ghee"]]],
-  intl:[["Protein foods",["chicki","tuna","salmon","egg","greek","whey","milk"]],["Carbs",["oats","pasta","sweetpotato","banana","apple"]],["Vegetables and fats",["broccoli","saladi","pb","almond","avocado","olive"]]]
+  bd:[["Protein foods",["chicken","fish","egg","dal","milk","doi","peanut"]],["Carbs and energy foods",["bhat","roti","aloo","muri","banana","khejur"]],["Vegetables and fats",["shobji","salad","ghee"]]],
+  intl:[["Protein foods",["chicki","tuna","salmon","egg","greek","whey","milk"]],["Carbs and energy foods",["oats","pasta","sweetpotato","banana","apple","khejur"]],["Vegetables and fats",["broccoli","saladi","pb","almond","avocado","olive"]]]
 };
 var SWAPS=[
   ["150 g cooked bhat · 164 kcal","130 g cooked brown rice, 100 g cooked pasta, 180 g sweet potato or 190 g boiled potato"],
   ["1 ruti · 119 kcal","30 g dry oats, or 1½ slices of whole-wheat bread"],
-  ["1 bowl masur dal · 135 kcal, 8 g protein","100 g cooked kidney beans or chickpeas (about 9 g protein), or 100 g firm tofu (144 kcal, 17 g protein)"],
-  ["100 g rui or tilapia, raw weight · 145 kcal, 21 g protein","100 g canned tuna in water (116 kcal, 25 g protein) or 100 g cooked salmon (206 kcal, 22 g protein)"],
-  ["100 g murgir mangsho, raw weight · 146 kcal, 22 g protein","70 g grilled chicken breast, cooked weight"],
+  ["1 bowl masur dal · 145 kcal, 8 g protein","100 g cooked kidney beans or chickpeas (about 9 g protein), or 100 g firm tofu (144 kcal, 17 g protein)"],
+  ["100 g rui or tilapia, raw weight · 132 kcal, 18 g protein","90 g canned tuna in water (104 kcal, 23 g protein) or 65 g cooked salmon (134 kcal, 14 g protein)"],
+  ["100 g murgir mangsho, raw weight · 170 kcal, 21 g protein","95 g grilled chicken breast, cooked weight (171 kcal, 29 g protein)"],
   ["1 glass milk · 126 kcal, 6 g protein","150 g plain Greek yogurt (110 kcal, 15 g protein)"],
   ["1 handful chinabadam · 175 kcal","30 g almonds (174 kcal) or 2 tablespoons of peanut butter (188 kcal)"]
 ];
@@ -863,7 +880,7 @@ function targetsHtml(){
   var sugar=Math.round(d.cal*0.1/4/5)*5,pm=Math.round(d.prot/4/5)*5;
   function row(t,s,r){return '<div class="frow"><span class="t">'+t+'<span class="s">'+s+'</span></span><span class="r">'+r+'</span></div>'}
   var rows=row("Calories","Goal: "+lab(GOALS,p.goal),num(d.cal)+" kcal")+
-    row("Protein","About "+pm+" g in each of 4 meals",d.prot+" g")+
+    row("Protein",(d.prot/w).toFixed(1)+" g per kg of body weight. About "+pm+" g in each of 4 meals",d.prot+" g")+
     row("Carbs","Main energy for training",d.carb+" g")+
     row("Fat","Hormones and health",d.fat+" g")+
     row("Fiber","14 g per 1,000 kcal, never under 25 g. Keeps you full","at least "+fiber+" g")+
