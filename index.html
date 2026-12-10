@@ -1,0 +1,1030 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Myora</title>
+<meta name="claude:search" content="A mobile gym and diet planner. Enter height, weight, age and goal to see BMI, daily calorie, protein, fiber and water targets, a weekly workout plan, a Bangladeshi or international meal plan, and animated exercise demos. Dark, condensed gym-sign look with a bottom tab bar. Also called a fitness tracker or workout app.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one-column phone app. Tab bar at the bottom, one task per screen, big condensed headings like gym signage. */
+:root{
+  --bg:#EDEFEC; --surface:#F8F9F6; --ink:#16201B; --muted:#5A665E; --line:#CBD2CA;
+  --accent:#D9481F; --accent-ink:#FFFFFF; --accent-soft:#F7E0D6;
+  --c-under:#3B73C4; --c-ok:#2E8B57; --c-over:#C99512; --c-obese:#C8412B;
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101412; --surface:#1A201D; --ink:#E8EDE8; --muted:#9AA69E; --line:#2D3832;
+    --accent:#FF7B4F; --accent-ink:#1A0F0A; --accent-soft:#3A2218;
+    --c-under:#6A9BE0; --c-ok:#5CBB86; --c-over:#E6B84A; --c-obese:#F0765F;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101412; --surface:#1A201D; --ink:#E8EDE8; --muted:#9AA69E; --line:#2D3832;
+  --accent:#FF7B4F; --accent-ink:#1A0F0A; --accent-soft:#3A2218;
+  --c-under:#6A9BE0; --c-ok:#5CBB86; --c-over:#E6B84A; --c-obese:#F0765F;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:400 15px/1.5 var(--body);
+  padding-block:12px 104px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:560px;margin:0 auto}
+.top{padding:8px 0 0}
+.brand{font:700 18px/1 var(--display);letter-spacing:.16em;text-transform:uppercase}
+.brand span{color:var(--accent)}
+h1{font:700 44px/0.98 var(--display);text-transform:uppercase;letter-spacing:.005em;margin:14px 0 8px;text-wrap:balance}
+h2.k,.sec>h2{font:600 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.lede{color:var(--muted);margin:0;max-width:62ch}
+.sec{margin-top:24px}
+p{margin:0}
+button{font:inherit;color:inherit}
+
+/* form controls */
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.row3{grid-template-columns:repeat(3,minmax(0,1fr))}
+label.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);min-width:0}
+input[type=number]{
+  font:500 24px/1.2 var(--mono);width:100%;min-width:0;
+  background:var(--surface);color:var(--ink);
+  border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;
+}
+input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.choice{position:relative;min-width:0}
+.choice input{position:absolute;opacity:0;pointer-events:none;inset:0}
+.choice label{
+  display:block;height:100%;cursor:pointer;
+  background:var(--surface);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;
+}
+.choice label strong{display:block;font-weight:600}
+.choice label small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.choice input:checked+label{border-color:var(--accent);background:var(--accent-soft)}
+.choice input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
+
+.btn{
+  display:block;width:100%;text-align:center;text-decoration:none;cursor:pointer;
+  background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;
+  font:600 16px/1.2 var(--body);padding:14px 16px;margin-top:22px;
+}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:focus-visible,.chip:focus-visible,.exrow:focus-visible,.mcard:focus-visible,.back:focus-visible,.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* BMI card */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.bmihead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.bmi{font:700 76px/0.9 var(--display);font-variant-numeric:tabular-nums}
+.kk{font:600 12px/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.pill{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--pc,var(--line));border-radius:999px;padding:4px 12px;font-weight:600;font-size:14px}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--pc,var(--muted))}
+.p-under{--pc:var(--c-under)}.p-ok{--pc:var(--c-ok)}.p-over{--pc:var(--c-over)}.p-obese{--pc:var(--c-obese)}
+.gwrap{position:relative;margin:26px 0 30px}
+.gauge{display:flex;height:12px;border-radius:6px;overflow:hidden}
+.gauge span{display:block;height:100%}
+.mk{position:absolute;top:-7px;height:26px;width:4px;background:var(--ink);border-radius:2px;transform:translateX(-50%);box-shadow:0 0 0 2px var(--surface)}
+.ticks{position:absolute;left:0;right:0;top:20px;height:16px;font:500 12px/1 var(--mono);color:var(--muted)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.note{color:var(--muted);font-size:14px;margin-top:10px}
+.note.warn{color:var(--ink);background:var(--accent-soft);border-radius:8px;padding:10px 12px}
+
+/* plan */
+.strip{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font:500 14px/1.3 var(--mono)}
+.strip b{font-weight:500;color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{
+  cursor:pointer;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;
+  padding:8px 14px;font-weight:600;font-size:14px;
+}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:22px 0 10px;flex-wrap:wrap}
+.dayhead h2{font:700 28px/1 var(--display);text-transform:uppercase;margin:0}
+.dayhead span{font:500 13px/1 var(--mono);color:var(--muted)}
+.exrow{
+  display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;
+  width:100%;text-align:left;cursor:pointer;
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;
+}
+.exrow .n{font:500 14px/1 var(--mono);color:var(--muted)}
+.exrow .t{font-weight:600;line-height:1.25}
+.exrow .s{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.exrow .r{font:500 14px/1.2 var(--mono);text-align:right;white-space:nowrap}
+.pips{font:500 12px/1 var(--mono);letter-spacing:.1em;color:var(--accent)}
+
+/* muscles */
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.mcard{
+  display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:104px;
+  text-align:left;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;
+}
+.mcard strong{font:700 28px/0.95 var(--display);text-transform:uppercase;text-wrap:balance}
+.mcard span{font:500 13px/1 var(--mono);color:var(--muted)}
+.mcard[disabled]{opacity:.45;cursor:default}
+.back{background:none;border:0;cursor:pointer;padding:8px 0;color:var(--muted);font-weight:600}
+
+/* exercise detail */
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.tag{border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:13px;color:var(--muted);background:var(--surface)}
+.demo{
+  aspect-ratio:4/3;max-width:100%;margin-top:16px;display:grid;place-items:center;text-align:center;padding:20px;
+  border:2px dashed var(--line);border-radius:12px;color:var(--muted);
+}
+.demo strong{display:block;font:700 22px/1 var(--display);text-transform:uppercase;color:var(--ink);margin-bottom:6px}
+ol.steps{margin:0;padding-left:22px;display:grid;gap:8px}
+.cues{display:grid;gap:10px}
+.cue{border-left:4px solid var(--accent);padding:4px 0 4px 12px}
+.cue.bad{border-left-color:var(--c-obese)}
+.cue b{display:block;font:600 12px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.target{font:500 16px/1.4 var(--mono)}
+.fine{color:var(--muted);font-size:12.5px;margin-top:22px;max-width:62ch}
+
+/* diet */
+.mbar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:18px 0 8px}
+.mbar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font:500 13px/1.3 var(--mono);color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.macro{border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.macro b{display:block;font:700 32px/1 var(--display);font-variant-numeric:tabular-nums}
+.macro span{font-size:13px;color:var(--muted)}
+.meal{margin-top:22px}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:6px}
+.mhead h3{font:700 26px/1 var(--display);text-transform:uppercase;margin:0}
+.mhead span{font:500 13px/1.3 var(--mono);color:var(--muted)}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.frow .t{font-weight:600;line-height:1.3}
+.frow .s{display:block;color:var(--muted);font-size:13px;font-weight:400}
+.frow .r{font:500 13px/1.3 var(--mono);text-align:right;white-space:nowrap}
+.gh{font:700 22px/1 var(--display);text-transform:uppercase;margin:22px 0 4px}
+.tot{display:flex;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin-top:20px;padding:12px;background:var(--accent-soft);border-radius:8px;font:500 14px/1.4 var(--mono)}
+.tips{margin:0;padding-left:20px;display:grid;gap:8px}
+.brow{margin-bottom:12px}
+.bl{display:flex;justify-content:space-between;gap:12px;font:500 13px/1.3 var(--mono);margin-bottom:6px}
+.bt{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bt span{display:block;height:100%;background:var(--accent);border-radius:4px}
+.bn{font-size:12.5px;color:var(--muted);margin:4px 0 0}
+.mhead+.bt{margin-top:8px}
+
+/* animated figure */
+.fig-box{aspect-ratio:4/3;width:100%;max-width:100%;margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.fig-box svg{display:block;width:100%;height:100%}
+.fig-box .floor{fill:var(--accent-soft);stroke:var(--line);stroke-width:1.2}
+.fig-box .prop{fill:var(--line);stroke:var(--muted);stroke-width:1}
+.fig-box .sk{fill:none;stroke-linecap:round}
+.fig-box .sk.l{stroke:var(--accent)}
+.fig-box .sk.t{stroke:var(--ink)}
+.fig-box .hd{fill:var(--ink)}
+.caps{display:grid;gap:8px;margin-top:12px}
+.capchip{display:flex;gap:10px;align-items:baseline;padding:8px 12px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:14px}
+.capchip b{font:500 13px/1 var(--mono)}
+.capchip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--ink)}
+
+/* tab bar */
+.tabs{
+  position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--surface);border-top:1px solid var(--line);
+  padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+}
+.tabs-in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:560px;margin:0 auto}
+.tabs button{
+  background:none;border:0;border-top:3px solid transparent;cursor:pointer;padding:10px 4px 6px;
+  font:700 18px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+}
+.tabs button[aria-current="page"]{color:var(--accent);border-top-color:var(--accent)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top"><div class="brand">My<span>ora</span></div></header>
+  <main id="app"></main>
+</div>
+<nav class="tabs" aria-label="Sections">
+  <div class="tabs-in">
+    <button type="button" data-tab="me">Me</button>
+    <button type="button" data-tab="plan">Plan</button>
+    <button type="button" data-tab="diet">Diet</button>
+    <button type="button" data-tab="muscles">Muscles</button>
+  </div>
+</nav>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- data ---------- */
+var MUSCLES=[["chest","Chest"],["back","Back"],["shoulders","Shoulders"],["biceps","Biceps"],["triceps","Triceps"],["abs","Abs"],["quads","Quads"],["glutes","Glutes & hamstrings"],["calves","Calves"]];
+var EQUIP={none:"Bodyweight",db:"Dumbbells",gym:"Gym equipment"};
+var LEVELS=["","Beginner","Intermediate","Advanced"];
+var TIMED={"plank":1,"wall-sit":1};
+
+/* [id, name, muscle, equipment, level, steps (|), tip, common mistake] */
+var RAW=[
+["push-up","Push-up","chest","none",1,"Hands slightly wider than your shoulders, body in one straight line from head to heels|Lower your chest to about a fist's height off the floor, elbows roughly 45° from your body|Press the floor away until your arms are straight","Squeeze your glutes and abs so your hips don't sag.","Flaring the elbows straight out to the sides, which strains the shoulders."],
+["incline-pushup","Incline push-up","chest","none",1,"Put your hands on a sturdy table, bed edge or bench, a little wider than your shoulders|Walk your feet back until your body is one straight line|Lower your chest toward the edge, then push back up","The higher the surface, the easier it is. Lower it as you get stronger.","Using a surface that can slide or wobble."],
+["decline-pushup","Decline push-up","chest","none",2,"Put your feet on a chair or bed, hands on the floor under your shoulders|Keep your body straight and lower your chest toward the floor|Push up without letting your lower back sag","Higher feet shift more of the work to your upper chest and shoulders.","Letting the hips drop and the neck poke forward."],
+["db-floor-press","Dumbbell floor press","chest","db",1,"Lie on your back with knees bent, a dumbbell in each hand above your chest|Lower both until your upper arms lightly touch the floor|Press up until your arms are straight","The floor stops your elbows from going too deep, which protects your shoulders.","Bouncing your arms off the floor."],
+["db-fly","Dumbbell fly","chest","db",2,"Lie on your back, dumbbells above your chest, palms facing each other, a slight bend in your elbows|Open your arms wide in an arc until you feel a stretch across your chest|Bring the weights back together along the same arc","Use light weights and keep the same elbow bend the whole way.","Going too heavy, which turns it into a press."],
+["bench-press","Barbell bench press","chest","gym",2,"Lie on the bench with your eyes under the bar, feet flat, shoulder blades pulled together|Unrack the bar and lower it to the middle of your chest under control|Press up until your arms are straight","Use a spotter or the safety arms once the weight gets heavy.","Bouncing the bar off your chest or lifting your hips off the bench."],
+["incline-db-press","Incline dumbbell press","chest","gym",2,"Set the bench to a low incline (about 30°) with the dumbbells at shoulder level|Press up until your arms are straight above your chest|Lower slowly back to chest level","A low incline is enough. A steep one turns it into a shoulder exercise.","Arching the lower back to push the weight up."],
+["machine-chest-press","Machine chest press","chest","gym",1,"Adjust the seat so the handles are at mid-chest height|Push the handles forward until your arms are almost straight|Return slowly until you feel a light stretch","A good first chest exercise in the gym, because the machine guides the path.","Shrugging your shoulders up toward your ears."],
+["cable-fly","Cable fly","chest","gym",2,"Set both cables at chest height and step forward with one foot, a handle in each hand|With a slight bend in your elbows, bring your hands together in front of your chest|Open your arms back slowly until you feel a stretch","Think of hugging a big tree.","Using so much weight that your arms bend and straighten like a press."],
+
+["superman","Superman hold","back","none",1,"Lie face down with your arms stretched out in front|Lift your arms, chest and legs a few centimetres off the floor|Hold for 1–2 seconds, then lower slowly","Look at the floor to keep your neck in line with your spine.","Throwing the legs up high and cranking the lower back."],
+["reverse-snow-angel","Reverse snow angel","back","none",2,"Lie face down with your arms by your sides, palms down, and lift your chest slightly|Sweep your arms in a wide arc overhead, keeping them off the floor|Sweep them back to your sides","Move slowly and squeeze between your shoulder blades.","Shrugging your shoulders up to your ears."],
+["db-one-arm-row","One-arm dumbbell row","back","db",1,"Put one hand and one knee on a bench or chair, back flat, dumbbell in the other hand|Pull the dumbbell to your hip, elbow close to your body|Lower slowly until your arm is straight","Think of pulling your elbow back instead of lifting the weight with your hand.","Twisting your torso to swing the weight up."],
+["db-bent-row","Bent-over dumbbell row","back","db",2,"Hold a dumbbell in each hand and hinge forward at the hips with a flat back and soft knees|Pull both dumbbells toward your lower ribs|Lower them with control","Hinge by pushing your hips back, not by rounding your spine.","Rounding your back or standing up a bit on every rep."],
+["lat-pulldown","Lat pulldown","back","gym",1,"Sit with your thighs under the pad and grip the bar a little wider than your shoulders|Pull the bar to your upper chest, driving your elbows down|Let it rise slowly until your arms are straight","Lean back only slightly and keep your chest up.","Pulling the bar behind your neck."],
+["seated-cable-row","Seated cable row","back","gym",1,"Sit tall with your feet on the plate, knees slightly bent, holding the handle|Pull the handle to your belly and squeeze your shoulder blades together|Return slowly and let your arms straighten","Keep your chest up the whole time.","Rocking your whole body back and forth."],
+["pull-up","Pull-up","back","gym",3,"Hang from the bar with your hands just wider than your shoulders and your shoulders pulled down|Pull until your chin is over the bar|Lower slowly until your arms are straight","Can't do one yet? Start with the lat pulldown or an assisted pull-up machine.","Kicking or swinging to get up."],
+["barbell-row","Barbell row","back","gym",3,"Stand with feet hip width apart, hinge forward with a flat back and hold the bar|Pull the bar to your lower ribs|Lower it under control","Start light. Form matters more than weight on this one.","Rounding the lower back."],
+
+["pike-pushup","Pike push-up","shoulders","none",2,"Start in a push-up position, walk your feet in and lift your hips so your body makes an upside-down V|Bend your elbows and lower the top of your head toward the floor|Press back up","The closer your feet are to your hands, the harder it gets.","Letting your elbows flare wide."],
+["db-shoulder-press","Dumbbell shoulder press","shoulders","db",1,"Sit or stand with the dumbbells at shoulder height, palms facing forward|Press straight up until your arms are almost straight|Lower back to shoulder height","Brace your abs so your lower back doesn't arch.","Leaning back until it becomes an incline press."],
+["lateral-raise","Lateral raise","shoulders","db",1,"Stand with light dumbbells at your sides and a slight bend in your elbows|Raise your arms out to the sides up to shoulder height|Lower slowly","Lead with your elbows, not your hands, and keep the weight light.","Swinging the weights with momentum."],
+["rear-delt-fly","Rear delt fly","shoulders","db",2,"Hinge forward with a flat back, light dumbbells hanging below your chest|Raise your arms out to the sides, squeezing your shoulder blades|Lower slowly","Your rear shoulders are small, so light weights work best.","Using heavy weights and jerking your back."],
+["machine-shoulder-press","Machine shoulder press","shoulders","gym",1,"Adjust the seat so the handles start at shoulder height|Press up until your arms are almost straight|Lower slowly","Keep your back against the pad.","Shrugging your shoulders toward your ears."],
+["barbell-ohp","Barbell overhead press","shoulders","gym",3,"Stand with the bar at your upper chest, hands just outside your shoulders|Squeeze your glutes and press the bar overhead|Lower it back to your chest","Keep your ribs down and glutes tight so your lower back doesn't arch.","Leaning back to push the bar up."],
+["face-pull","Face pull","shoulders","gym",2,"Set a rope at head height and pull it toward your face with your elbows high|Pull the ends apart beside your ears|Return slowly","A good counter to long hours sitting at a computer.","Using too much weight and leaning back."],
+
+["db-curl","Dumbbell curl","biceps","db",1,"Stand with a dumbbell in each hand at your sides, palms facing forward|Curl the weights up without moving your upper arms|Lower slowly until your arms are straight","Keep your elbows pinned to your sides.","Swinging your back to lift the weight."],
+["hammer-curl","Hammer curl","biceps","db",1,"Stand with the dumbbells at your sides, palms facing your body|Curl up, keeping your palms facing each other|Lower slowly","Works the muscles on the outer arm and forearm too.","Letting the elbows drift forward."],
+["concentration-curl","Concentration curl","biceps","db",2,"Sit with your elbow resting against your inner thigh, dumbbell hanging down|Curl it up toward your shoulder|Lower fully and slowly","Slow reps work better than heavy ones here.","Leaning your whole body back to lift."],
+["backpack-curl","Backpack curl","biceps","none",1,"Load a backpack with books and hold its handle in one hand, arm at your side|Curl it up toward your shoulder|Lower slowly, then switch arms","Add more books as it gets easy.","Swinging the bag up with your body."],
+["barbell-curl","Barbell curl","biceps","gym",1,"Stand holding a barbell or EZ bar with palms up, hands shoulder width apart|Curl the bar toward your chest with your elbows fixed|Lower slowly","An EZ bar is easier on the wrists.","Leaning back to cheat the bar up."],
+["cable-curl","Cable curl","biceps","gym",1,"Stand facing a low cable with a bar or rope attached|Curl the handle up toward your chest, elbows at your sides|Lower slowly","The cable keeps tension on the muscle the whole way.","Moving your elbows forward."],
+
+["bench-dip","Chair dip","triceps","none",1,"Sit on a sturdy chair, hands beside your hips, then slide forward so your hips are off the seat|Bend your elbows to about 90°, keeping your back close to the chair|Press up until your arms are straight","Bend your knees to make it easier, straighten your legs to make it harder.","Going too deep, which strains the front of the shoulder."],
+["diamond-pushup","Diamond push-up","triceps","none",2,"Get into a push-up position with your hands together under your chest, forming a diamond with your thumbs and index fingers|Lower your chest to your hands, elbows close to your body|Press back up","Too hard? Do it on your knees or with your hands on a raised surface.","Letting your elbows flare out."],
+["db-overhead-ext","Overhead dumbbell extension","triceps","db",1,"Hold one dumbbell with both hands overhead, arms straight|Bend your elbows to lower it behind your head|Straighten your arms back up","Keep your elbows pointing forward.","Arching your lower back."],
+["db-kickback","Dumbbell kickback","triceps","db",1,"Hinge forward, upper arm tight against your side, dumbbell in hand|Straighten your arm backward|Return slowly","Only your forearm should move.","Swinging the weight back with momentum."],
+["cable-pushdown","Cable pushdown","triceps","gym",1,"Stand facing a high cable with a rope or bar, elbows at your sides|Press down until your arms are straight|Let it rise slowly back to chest height","Keep your elbows glued to your ribs.","Letting the elbows drift forward."],
+["lying-tri-ext","Lying triceps extension","triceps","gym",2,"Lie on a bench holding a bar or dumbbells above your chest|Bend your elbows to lower the weight toward your forehead|Straighten your arms","Start light, because the weight travels close to your head.","Letting the elbows flare wide."],
+
+["crunch","Crunch","abs","none",1,"Lie on your back with knees bent, hands beside your head|Curl your shoulders off the floor as you breathe out|Lower slowly","Lift with your abs. Don't pull on your neck.","Yanking your head forward with your hands."],
+["plank","Plank","abs","none",1,"Rest on your forearms with your elbows under your shoulders|Lift your hips so your body is a straight line|Hold, breathing steadily","Squeeze your glutes and pull your belly button in slightly.","Hips sagging or piking up."],
+["leg-raise","Lying leg raise","abs","none",2,"Lie on your back with your legs straight and your hands under your hips|Lift your legs until they point at the ceiling|Lower slowly without letting your lower back arch","Bend your knees to make it easier.","Letting the lower back lift off the floor."],
+["bicycle-crunch","Bicycle crunch","abs","none",1,"Lie on your back with your hands by your head and your legs lifted|Bring one elbow toward the opposite knee while the other leg extends|Switch sides in a slow pedalling motion","Slow and controlled beats fast.","Rushing and pulling on your neck."],
+["mountain-climber","Mountain climber","abs","none",1,"Start in a high plank, hands under your shoulders|Drive one knee toward your chest, then switch legs|Keep your hips low and move at a steady pace","Slow it down if your hips start bouncing.","Hips rising high into the air."],
+["dead-bug","Dead bug","abs","none",1,"Lie on your back with arms up and knees bent over your hips|Lower the opposite arm and leg toward the floor, keeping your lower back pressed down|Return and switch sides","Going slowly is the point.","Letting the lower back arch off the floor."],
+["russian-twist","Russian twist","abs","none",2,"Sit with your knees bent and lean back slightly|Rotate your torso to one side, then the other|Keep your chest tall","Hold a water bottle once it feels easy.","Rounding your back."],
+["hanging-knee-raise","Hanging knee raise","abs","gym",2,"Hang from a bar with your shoulders pulled down|Raise your knees toward your chest|Lower without swinging","Tuck your pelvis up at the top.","Swinging your body for momentum."],
+["cable-crunch","Cable crunch","abs","gym",2,"Kneel under a high cable with the rope beside your head|Curl your ribs toward your hips|Return slowly","Hips stay still. Only your spine curls.","Pulling with your arms or sitting back onto your heels."],
+
+["bodyweight-squat","Bodyweight squat","quads","none",1,"Stand with feet shoulder width apart, toes slightly out|Sit your hips back and down until your thighs are about parallel to the floor|Drive through your whole foot to stand","Keep your chest up and your knees in line with your toes.","Heels lifting or knees caving inward."],
+["reverse-lunge","Reverse lunge","quads","none",1,"Stand tall and step one foot back|Lower until both knees are about 90°|Push through the front foot to return, then switch","Stepping back is easier on the knees than stepping forward.","Front knee collapsing inward."],
+["wall-sit","Wall sit","quads","none",1,"Lean your back against a wall and slide down until your thighs are parallel to the floor|Keep your knees above your ankles|Hold the position","Breathe normally and keep your back flat on the wall.","Letting your knees drift past your toes."],
+["goblet-squat","Goblet squat","quads","db",1,"Hold one dumbbell at your chest with your feet shoulder width apart|Squat down between your knees, keeping your chest tall|Stand back up","The best way to learn squat form.","Leaning forward and dropping the weight."],
+["db-lunge","Dumbbell lunge","quads","db",2,"Hold a dumbbell in each hand at your sides|Step forward and lower until both knees are about 90°|Push back to the start and switch legs","Take a long enough step that your front shin stays upright.","Short steps that push the knee far over the toes."],
+["back-squat","Barbell back squat","quads","gym",3,"Rest the bar on your upper back with feet shoulder width apart|Sit down and back to at least parallel with a flat back|Stand up","Learn it with an empty bar and ask a coach to check your form.","Rounding the lower back at the bottom, or adding weight too soon."],
+["leg-press","Leg press","quads","gym",1,"Sit with your feet shoulder width apart in the middle of the plate|Lower the sled until your knees are about 90°|Press up without locking your knees hard","A safe way to load the legs while you learn squats.","Letting your hips lift off the seat."],
+["leg-extension","Leg extension","quads","gym",1,"Set the pad just above your ankles with your back against the seat|Straighten your legs|Lower slowly","Pause for a second at the top.","Swinging the weight up with momentum."],
+
+["glute-bridge","Glute bridge","glutes","none",1,"Lie on your back with knees bent and feet flat on the floor|Push through your heels and lift your hips until your body is straight from shoulders to knees|Squeeze at the top, then lower","Squeeze your glutes at the top for a full second.","Arching your lower back at the top."],
+["single-leg-bridge","Single-leg glute bridge","glutes","none",2,"Lie on your back with one knee bent and the other leg lifted|Push through your planted heel to raise your hips|Lower slowly and switch sides","Keep your hips level, not tilting to one side.","Twisting the hips as you lift."],
+["donkey-kick","Donkey kick","glutes","none",1,"Get on your hands and knees with a flat back|Lift one leg back and up, knee still bent at 90°|Lower and repeat, then switch","Move from the hip, not the lower back.","Arching the back to swing the leg higher."],
+["db-rdl","Dumbbell Romanian deadlift","glutes","db",2,"Hold dumbbells in front of your thighs with soft knees|Push your hips back and slide the weights down your legs, back flat|Stand up by squeezing your glutes","You should feel a stretch in the back of your thighs.","Rounding your back."],
+["hip-thrust","Hip thrust","glutes","gym",2,"Sit with your upper back against a bench and a padded barbell across your hips|Drive through your heels to lift your hips until your body is level|Pause, then lower","Tuck your chin slightly and keep your ribs down.","Overarching your lower back at the top."],
+["leg-curl","Lying leg curl","glutes","gym",1,"Lie face down with the pad just above your heels|Curl your heels toward your glutes|Lower slowly","Keep your hips pressed to the bench.","Lifting your hips to cheat the weight up."],
+["barbell-rdl","Barbell Romanian deadlift","glutes","gym",3,"Stand holding a barbell in front of your thighs with soft knees|Push your hips back and slide the bar down your legs, back flat|Stand up by squeezing your glutes","Start light and film yourself from the side to check your back.","Rounding the lower back."],
+
+["calf-raise","Standing calf raise","calves","none",1,"Stand with your feet hip width apart, on the edge of a step if you have one|Rise onto your toes as high as you can|Lower slowly","Pause for a second at the top.","Bouncing quickly through short reps."],
+["single-leg-calf-raise","Single-leg calf raise","calves","none",2,"Stand on one foot, holding a wall for balance|Rise onto your toes as high as you can|Lower slowly, then switch legs","Use the wall for balance only, not for lifting.","Rolling onto the outside of your foot."],
+["db-calf-raise","Dumbbell calf raise","calves","db",1,"Hold a dumbbell in each hand at your sides|Rise onto your toes as high as you can|Lower slowly","Use a step so your heels can drop below your toes.","Bending your knees to bounce the weight."],
+["seated-calf","Seated calf raise","calves","gym",1,"Sit with the pad on your thighs and the balls of your feet on the platform|Press up onto your toes|Lower until you feel a stretch","Go all the way down on each rep.","Using only half the range."]
+];
+
+var EX=RAW.map(function(r){return {id:r[0],n:r[1],m:r[2],e:r[3],l:r[4],steps:r[5].split("|"),tip:r[6],bad:r[7]}});
+function byId(id){for(var i=0;i<EX.length;i++){if(EX[i].id===id)return EX[i];}return null}
+function mname(k){for(var i=0;i<MUSCLES.length;i++){if(MUSCLES[i][0]===k)return MUSCLES[i][1];}return k}
+
+var GOALS=[["lose","Lose fat","Lighter and fitter"],["gain","Gain weight","From underweight to healthy"],["muscle","Build muscle","A bigger, stronger look"],["strength","Get stronger","Lift heavier over time"],["fit","Stay fit","Health and energy"]];
+var ACTS=[["sit","Mostly sitting","Desk work, study, driving"],["walk","On your feet some of the day","Shop, teaching, walking around"],["hard","Hard physical work","Farming, construction, delivery on foot"]];
+var APPL=[["small","Small plate","About 150 g bhat at lunch, 100 g at dinner"],["mid","Medium plate","About 200 g at lunch, 150 g at dinner"],["big","Big plate","About 300 g at lunch, 250 g at dinner"]];
+var PLACES=[["home","Home","No equipment"],["homedb","Home + dumbbells","A pair or two"],["gym","Gym","Machines and barbells"]];
+var EXPS=[[0,"Brand new","Never trained, or just starting"],[1,"1–3 months","Know the basic moves"],[2,"3–6 months","Training regularly"],[3,"6+ months","Ready for a split routine"]];
+var ALLOWED={home:["none"],homedb:["none","db"],gym:["none","db","gym"]};
+function lab(list,key){for(var i=0;i<list.length;i++){if(String(list[i][0])===String(key))return list[i][1];}return ""}
+
+/* ---------- animation engine: a 3D skeleton seen from any angle ---------- */
+/*ANIM-START*/
+var L={T:50,N:22,TH:44,SH:43,UA:29,FA:27};
+function rad(d){return d*Math.PI/180}
+function lerp(a,b,u){return a+(b-a)*u}
+function lerp2(a,b,u){return [lerp(a[0],b[0],u),lerp(a[1],b[1],u)]}
+function polar(o,len,ang){return [o[0]+len*Math.cos(ang),o[1]+len*Math.sin(ang)]}
+/* two-bone solver in the side plane: points are [z (forward), y (up)] */
+function ik(r,t,l1,l2,s){
+  var dx=t[0]-r[0],dy=t[1]-r[1],d=Math.sqrt(dx*dx+dy*dy);
+  var dd=Math.min(l1+l2-0.05,Math.max(Math.abs(l1-l2)+0.05,d));
+  var base=Math.atan2(dy,dx);
+  var a=Math.acos(Math.max(-1,Math.min(1,(l1*l1+dd*dd-l2*l2)/(2*l1*dd))));
+  return {j:polar(r,l1,base+s*a),e:polar(r,dd,base)};
+}
+/* straight body from planted ankle A up to a shoulder at height hs */
+function bodyLine(A,hs){
+  var sb=Math.max(-0.95,Math.min(0.95,(hs-A[1])/137)),b=Math.asin(sb),c=Math.cos(b);
+  return {S:[A[0]+137*c,A[1]+137*sb],P:[A[0]+87*c,A[1]+87*sb],b:b};
+}
+function poseSquat(u,db){
+  var P=[-22*u,lerp(94.5,47,u)],al=rad((db?26:40)*u);
+  var S=[P[0]+L.T*Math.sin(al),P[1]+L.T*Math.cos(al)];
+  var H=[S[0]+L.N*Math.sin(al*0.35),S[1]+L.N*Math.cos(al*0.35)];
+  var lg={a:[0,8],t:[17,0],s:1},arm,props=[];
+  if(db){var W=[S[0]+13,S[1]-8];arm={w:W,s:-1};props.push({db:W})}
+  else arm={w:[S[0]+54,S[1]-3],s:-1};
+  return {P:P,S:S,H:H,lg:[lg,lg],ar:[arm,arm],xs:{hip:9,sh:18,ft:15,hd:db?6:18},props:props};
+}
+function posePush(u,hh,fh){
+  var A=[-7,fh+15],top=hh+58,bot=hh+22;
+  var zw=bodyLine(A,top).S[0],bl=bodyLine(A,lerp(top,bot,u));
+  var lg={a:A,t:[0,fh],s:1},arm={w:[zw,hh+3],s:-1},props=[];
+  if(hh>0)props.push({box:{x:[-34,34],y:[0,hh],z:[zw-26,zw+22]}});
+  if(fh>0)props.push({box:{x:[-26,26],y:[0,fh],z:[-40,12]}});
+  return {P:bl.P,S:bl.S,H:polar(bl.S,L.N,bl.b+0.2),lg:[lg,lg],ar:[arm,arm],xs:{hip:9,sh:18,ft:10,hd:22,ex:lerp(22,31,u)},props:props};
+}
+function posePlank(u){
+  var A=[-7,15],hs=lerp(32.4,33.8,u),bl=bodyLine(A,hs);
+  var lg={a:A,t:[0,0],s:1},E=[bl.S[0],hs-29],arm={e:E,w:[E[0]+27,E[1]]};
+  return {P:bl.P,S:bl.S,H:polar(bl.S,L.N,bl.b+0.15),lg:[lg,lg],ar:[arm,arm],xs:{hip:9,sh:18,ft:10,hd:14,ex:18},props:[]};
+}
+function poseLunge(u){
+  var P=[-36.5*u,lerp(94.5,52.3,u)],al=rad(4*u);
+  var S=[P[0]+L.T*Math.sin(al),P[1]+L.T*Math.cos(al)];
+  var front={a:[0,8],t:[17,0],s:1};
+  var ra=[lerp(0,-66,u),lerp(8,22,u)+14*Math.sin(Math.PI*u)],tv=lerp2([17,-8],[8,-22],u);
+  var rear={a:ra,t:[ra[0]+tv[0],ra[1]+tv[1]],s:1},arm={w:[S[0]+1,S[1]-54],s:-1};
+  return {P:P,S:S,H:[S[0],S[1]+L.N],lg:[front,rear],ar:[arm,arm],xs:{hip:9,sh:18,ft:11,hd:20},props:[]};
+}
+function poseBridge(u){
+  var S=[85,12],g=rad(lerp(0,22,u));
+  var P=[S[0]-L.T*Math.cos(g),S[1]+L.T*Math.sin(g)];
+  var lg={a:[0,8],t:[-17,0],s:-1},arm={w:[S[0]-54,5],s:1};
+  return {P:P,S:S,H:[S[0]+L.N,14],lg:[lg,lg],ar:[arm,arm],xs:{hip:9,sh:18,ft:14,hd:26},props:[]};
+}
+function poseCrunch(u){
+  var P=[35,12],g=rad(lerp(3,30,u));
+  var S=[P[0]+L.T*Math.cos(g),P[1]+L.T*Math.sin(g)],H=polar(S,L.N,g+rad(15*u));
+  var lg={a:[0,8],t:[-17,0],s:-1},arm={w:[H[0]-4,H[1]-1],s:1};
+  return {P:P,S:S,H:H,lg:[lg,lg],ar:[arm,arm],xs:{hip:9,sh:18,ft:14,hd:7,ex:27},props:[]};
+}
+var POSES={
+  "bodyweight-squat":{f:function(u){return poseSquat(u,false)},cap:["Stand tall, feet shoulder width","Hips back and down, chest up"],T:3.4,zc:0,R:80,label:"Bodyweight squat demo"},
+  "goblet-squat":{f:function(u){return poseSquat(u,true)},cap:["Hold the weight at your chest","Sit down between your knees"],T:3.4,zc:0,R:80,label:"Goblet squat demo"},
+  "push-up":{f:function(u){return posePush(u,0,0)},cap:["Arms straight, body in one line","Chest about a fist above the floor"],T:3.2,zc:62,R:112,label:"Push-up demo"},
+  "incline-pushup":{f:function(u){return posePush(u,60,0)},cap:["Arms straight, hands on a raised surface","Chest to the edge"],T:3.2,zc:70,R:118,label:"Incline push-up demo"},
+  "decline-pushup":{f:function(u){return posePush(u,0,40)},cap:["Feet up, arms straight","Lower your chest toward the floor"],T:3.2,zc:60,R:115,label:"Decline push-up demo"},
+  "plank":{f:posePlank,cap:["Straight line from head to heels. Hold and keep breathing."],T:4,zc:60,R:105,label:"Plank demo"},
+  "reverse-lunge":{f:poseLunge,cap:["Stand tall","Back knee just above the floor"],T:3.6,zc:-30,R:95,label:"Reverse lunge demo"},
+  "glute-bridge":{f:poseBridge,cap:["Hips on the floor, knees bent","Squeeze and lift your hips"],T:3.2,zc:50,R:100,label:"Glute bridge demo"},
+  "crunch":{f:poseCrunch,cap:["Lie flat, knees bent","Curl your shoulders off the floor"],T:2.8,zc:55,R:95,label:"Crunch demo"}
+};
+function V(x,pt){return [x,pt[1],pt[0]]}
+function build(p){
+  var it=[],xs=p.xs,i,k;
+  it.push({t:"seg",a:V(0,p.P),b:V(0,p.S),w:17,c:"t"});
+  it.push({t:"seg",a:V(-xs.hip,p.P),b:V(xs.hip,p.P),w:12,c:"t"});
+  it.push({t:"seg",a:V(-xs.sh,p.S),b:V(xs.sh,p.S),w:9,c:"t"});
+  it.push({t:"seg",a:V(0,p.S),b:V(0,p.H),w:6,c:"t"});
+  it.push({t:"head",c:V(0,p.H),r:11});
+  for(i=0;i<2;i++){
+    k=i?1:-1;
+    var lg=p.lg[i],K=ik(p.P,lg.a,L.TH,L.SH,lg.s);
+    var hx=k*xs.hip,ax=k*xs.ft,kx=hx+(ax-hx)*L.TH/(L.TH+L.SH);
+    it.push({t:"seg",a:V(hx,p.P),b:V(kx,K.j),w:11,c:"l"});
+    it.push({t:"seg",a:V(kx,K.j),b:V(ax,K.e),w:8,c:"l"});
+    it.push({t:"seg",a:V(ax,K.e),b:V(ax,lg.t),w:6,c:"l"});
+    var ar=p.ar[i],E,Wr;
+    if(ar.e){E=ar.e;Wr=ar.w}else{var Q=ik(p.S,ar.w,L.UA,L.FA,ar.s);E=Q.j;Wr=Q.e}
+    var sx=k*xs.sh,wx=k*xs.hd,ex=xs.ex!==undefined?k*xs.ex:sx+(wx-sx)*L.UA/(L.UA+L.FA);
+    it.push({t:"seg",a:V(sx,p.S),b:V(ex,E),w:7,c:"l"});
+    it.push({t:"seg",a:V(ex,E),b:V(wx,Wr),w:6,c:"l"});
+  }
+  (p.props||[]).forEach(function(q){
+    if(q.db){it.push({t:"seg",a:[0,q.db[1]+7,q.db[0]],b:[0,q.db[1]-7,q.db[0]],w:7,c:"t"})}
+    if(q.box){var b=q.box,c=[];[0,1].forEach(function(x){[0,1].forEach(function(y){[0,1].forEach(function(z){c.push([b.x[x],b.y[y],b.z[z]])})})});it.push({t:"poly",p:c})}
+  });
+  return it;
+}
+var EL=rad(12);
+function proj(pt,th){
+  var c=Math.cos(th),s=Math.sin(th),x=pt[0]*c+pt[2]*s,d=-pt[0]*s+pt[2]*c;
+  return [x,pt[1]*Math.cos(EL)-d*Math.sin(EL),d];
+}
+function ring(def){var a=[],i,t;for(i=0;i<28;i++){t=i/28*2*Math.PI;a.push([def.R*Math.cos(t),0,def.zc+def.R*Math.sin(t)])}return a}
+function ext(id,th){
+  var def=POSES[id],x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,us=[0,0.25,0.5,0.75,1],i,j;
+  function add(q){var r=proj(q,th);if(r[0]<x0)x0=r[0];if(r[0]>x1)x1=r[0];if(r[1]<y0)y0=r[1];if(r[1]>y1)y1=r[1]}
+  ring(def).forEach(add);
+  for(i=0;i<us.length;i++){
+    var its=build(def.f(us[i]));
+    for(j=0;j<its.length;j++){var it=its[j];if(it.t==="seg"){add(it.a);add(it.b)}else if(it.t==="head")add(it.c);else it.p.forEach(add)}
+  }
+  return {x0:x0-12,x1:x1+12,y0:y0-12,y1:y1+12};
+}
+var SCC={};
+function SC(id){
+  if(SCC[id])return SCC[id];
+  var mw=0,mh=0,a,e;
+  for(a=0;a<=180;a+=30){e=ext(id,rad(a));mw=Math.max(mw,e.x1-e.x0);mh=Math.max(mh,e.y1-e.y0)}
+  SCC[id]=Math.min(400/mw,300/mh);
+  return SCC[id];
+}
+function hull(P){
+  P=P.slice().sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});
+  function cr(o,a,b){return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])}
+  var lo=[],up=[],i;
+  for(i=0;i<P.length;i++){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],P[i])<=0)lo.pop();lo.push(P[i])}
+  for(i=P.length-1;i>=0;i--){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],P[i])<=0)up.pop();up.push(P[i])}
+  lo.pop();up.pop();return lo.concat(up);
+}
+function renderSvg(id,u,th){
+  var def=POSES[id],items=build(def.f(u)),e=ext(id,th),s=SC(id);
+  var cx=(e.x0+e.x1)/2,cy=(e.y0+e.y1)/2,dmin=1e9,dmax=-1e9;
+  function X(q){return (200+(q[0]-cx)*s).toFixed(1)}
+  function Y(q){return (150-(q[1]-cy)*s).toFixed(1)}
+  var out='<svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+def.label+'">';
+  out+='<polygon class="floor" points="'+ring(def).map(function(q){var r=proj(q,th);return X(r)+","+Y(r)}).join(" ")+'"/>';
+  items.forEach(function(it){
+    if(it.t==="seg"){it.pa=proj(it.a,th);it.pb=proj(it.b,th);it.d=(it.pa[2]+it.pb[2])/2;if(it.c==="l"){dmin=Math.min(dmin,it.d);dmax=Math.max(dmax,it.d)}}
+    else if(it.t==="head"){it.pc=proj(it.c,th);it.d=it.pc[2]}
+    else{it.pp=it.p.map(function(q){return proj(q,th)});var m=0;it.pp.forEach(function(r){m+=r[2]});it.d=m/it.pp.length}
+  });
+  items.sort(function(a,b){return a.d-b.d});
+  items.forEach(function(it){
+    if(it.t==="seg"){
+      var o=it.c==="l"?0.55+0.45*(it.d-dmin)/((dmax-dmin)||1):1;
+      out+='<line class="sk '+it.c+'" x1="'+X(it.pa)+'" y1="'+Y(it.pa)+'" x2="'+X(it.pb)+'" y2="'+Y(it.pb)+'" stroke-width="'+(it.w*s).toFixed(1)+'" stroke-opacity="'+o.toFixed(2)+'"/>';
+    }else if(it.t==="head"){
+      out+='<circle class="hd" cx="'+X(it.pc)+'" cy="'+Y(it.pc)+'" r="'+(it.r*s).toFixed(1)+'"/>';
+    }else{
+      out+='<polygon class="prop" points="'+hull(it.pp.map(function(r){return [+X(r),+Y(r)]})).map(function(q){return q[0]+","+q[1]}).join(" ")+'"/>';
+    }
+  });
+  return out+'</svg>';
+}
+/*ANIM-END*/
+
+/* animation player */
+var VIEWS={side:Math.PI/2,front:0,back:Math.PI};
+var anim={raf:0,id:null,view:"side",paused:false,slow:false,t:0,last:0,dirty:true,cap:-1,el:null};
+function figHtml(e){
+  var d=POSES[e.id];
+  if(!d)return '<div class="demo"><div><strong>Form demo</strong>The animation for this exercise is coming soon.</div></div>';
+  var vb=[["side","Side"],["front","Front"],["back","Back"],["spin","Spin"]].map(function(v){return '<button type="button" class="chip" data-act="view" data-v="'+v[0]+'" aria-pressed="'+(anim.view===v[0])+'">'+v[1]+'</button>'}).join("");
+  var caps=d.cap.map(function(c,i){return '<div class="capchip" id="cap'+i+'"><b>'+(i+1)+'</b><span>'+c+'</span></div>'}).join("");
+  return '<div id="anim" class="fig-box"></div>'+
+  '<div class="chips" role="group" aria-label="Camera angle">'+vb+'<button type="button" class="chip" id="btn-pause" data-act="pause" aria-pressed="false">Pause</button><button type="button" class="chip" data-act="slow" aria-pressed="'+anim.slow+'">Slow</button></div>'+
+  '<div class="caps">'+caps+'</div>';
+}
+function stopAnim(){if(anim.raf&&window.cancelAnimationFrame)cancelAnimationFrame(anim.raf);anim.raf=0}
+function drawFrame(){
+  var d=POSES[anim.id];if(!d||!anim.el)return;
+  var u=0.5-0.5*Math.cos(2*Math.PI*anim.t/d.T);
+  var th=anim.view==="spin"?Math.PI/2+anim.t*2*Math.PI/9:VIEWS[anim.view];
+  anim.el.innerHTML=renderSvg(anim.id,u,th);
+  var idx=d.cap.length>1&&u>=0.5?1:0;
+  if(idx!==anim.cap){
+    anim.cap=idx;
+    for(var i=0;i<d.cap.length;i++){var c=document.getElementById("cap"+i);if(c)c.className="capchip"+(i===idx?" on":"")}
+  }
+}
+function tick(ts){
+  if(!anim.last)anim.last=ts;
+  var dt=Math.min(0.1,(ts-anim.last)/1000);anim.last=ts;
+  if(!anim.paused||anim.dirty){
+    if(!anim.paused)anim.t+=dt*(anim.slow?0.5:1);
+    anim.dirty=false;drawFrame();
+  }
+  anim.raf=requestAnimationFrame(tick);
+}
+function startAnim(id){
+  stopAnim();
+  anim.id=id;anim.t=0;anim.last=0;anim.cap=-1;anim.dirty=true;anim.el=document.getElementById("anim");
+  if(!anim.el)return;
+  var mq=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)");
+  anim.paused=!!(mq&&mq.matches);
+  var bp=document.getElementById("btn-pause");
+  if(bp){bp.setAttribute("aria-pressed",String(anim.paused));bp.textContent=anim.paused?"Play":"Pause"}
+  anim.t=anim.paused?POSES[id].T*0.5:0;
+  drawFrame();
+  anim.raf=requestAnimationFrame(tick);
+}
+
+/* ---------- state ---------- */
+var KEY="dayonegym.v1";
+var st={tab:"me",muscle:null,ex:null,day:0,filter:"all",p:{gender:"male",ft:5,inch:7,w:70,age:24,act:"sit",app:"mid",cuisine:"bd",goal:"muscle",place:"gym",exp:1}};
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&saved.p){for(var k in saved.p){if(Object.prototype.hasOwnProperty.call(st.p,k))st.p[k]=saved.p[k];}st.p.exp=+st.p.exp||0;}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({p:st.p}))}catch(e){}}
+var TABS=["me","plan","diet","muscles"];
+function readHash(){var h=(location.hash||"").replace("#","");return TABS.indexOf(h)>-1?h:"me"}
+st.tab=readHash();
+
+/* ---------- BMI ---------- */
+function bmiInfo(p){
+  var f=parseFloat(p.ft),n=parseFloat(p.inch),w=parseFloat(p.w);
+  if(isNaN(n))n=0;
+  var h=(f*12+n)*2.54;
+  if(!(f>=3&&f<=7&&n>=0&&n<12&&h>=100&&h<=230&&w>=25&&w<=250))return null;
+  var m=h/100,b=w/(m*m),cat,key;
+  if(b<18.5){cat="Underweight";key="under"}
+  else if(b<25){cat="Healthy weight";key="ok"}
+  else if(b<30){cat="Overweight";key="over"}
+  else{cat="Obese";key="obese"}
+  return {b:b,cat:cat,key:key,lo:18.5*m*m,hi:24.9*m*m,h:h,ft:f,inch:n};
+}
+
+/* ---------- routine builder ---------- */
+var FB=["quads","chest","back","shoulders","glutes"];
+function daySpecs(exp){
+  if(exp===0)return [{n:"Full body A",s:FB.concat(["abs"]),v:0},{n:"Full body B",s:FB.concat(["abs"]),v:1},{n:"Full body C",s:FB.concat(["abs"]),v:2}];
+  if(exp===1)return [{n:"Full body A",s:FB.concat(["biceps","abs"]),v:0},{n:"Full body B",s:FB.concat(["triceps","abs"]),v:1},{n:"Full body C",s:FB.concat(["calves","abs"]),v:2}];
+  var up=["chest","back","shoulders","chest","back","biceps","triceps"],lo=["quads","glutes","quads","glutes","calves","abs"];
+  if(exp===2)return [{n:"Upper A",s:up,v:0},{n:"Lower A",s:lo,v:0},{n:"Upper B",s:up,v:1},{n:"Lower B",s:lo,v:1}];
+  return [
+    {n:"Push",s:["chest","chest","shoulders","shoulders","triceps","triceps"],v:0},
+    {n:"Pull",s:["back","back","back","biceps","biceps","abs"],v:0},
+    {n:"Legs",s:["quads","quads","glutes","glutes","calves","abs"],v:0},
+    {n:"Upper",s:["chest","back","shoulders","biceps","triceps"],v:1},
+    {n:"Lower",s:lo,v:2}
+  ];
+}
+function rx(e,p){
+  var x=p.exp,g=p.goal,sets,reps,rest;
+  if(g==="lose"){sets=[2,3,3,3][x];reps="12–15";rest=45}
+  else if(g==="muscle"||g==="gain"){sets=[2,3,3,4][x];reps="8–12";rest=75}
+  else if(g==="strength"){sets=[2,3,4,4][x];reps=x<=1?"6–10":"4–6";rest=x<=1?90:150}
+  else{sets=[2,3,3,3][x];reps="10–12";rest=60}
+  if(e.m==="abs"){reps="12–20";rest=45}
+  if(e.m==="calves"){reps="15–20";rest=45}
+  if(TIMED[e.id]){reps=x===0?"20–30 sec":"30–60 sec";rest=45}
+  return {sets:sets,reps:reps,rest:rest};
+}
+function buildPlan(p){
+  var allowed=ALLOWED[p.place]||ALLOWED.gym,maxL=[1,2,2,3][p.exp]||1;
+  return daySpecs(p.exp).map(function(d){
+    var used={},cnt={},list=[];
+    d.s.forEach(function(m){
+      var pool=EX.filter(function(e){return e.m===m&&allowed.indexOf(e.e)>-1&&e.l<=maxL});
+      if(!pool.length)pool=EX.filter(function(e){return e.m===m&&allowed.indexOf(e.e)>-1});
+      if(!pool.length)return;
+      var k=cnt[m]||0;cnt[m]=k+1;
+      for(var i=0;i<pool.length;i++){
+        var e=pool[(d.v+k+i)%pool.length];
+        if(!used[e.id]){used[e.id]=1;list.push(e);break;}
+      }
+    });
+    var secs=0;
+    list.forEach(function(e){var r=rx(e,p);secs+=r.sets*(40+r.rest)});
+    return {name:d.n,list:list,mins:Math.round(secs/60/5)*5+5};
+  });
+}
+function fmtRest(s){return s>=120?(s/60)+" min":s+" s"}
+var DAYLABELS={3:"Sat · Mon · Wed",4:"Sat · Sun · Tue · Wed",5:"Sat · Sun · Mon · Wed · Thu"};
+
+/* ---------- diet ---------- */
+var ACTF={sit:1.375,walk:1.55,hard:1.725};
+/* usual bhat at lunch and dinner in grams, and a breakfast scale */
+var APPS={small:[150,100,0.75],mid:[200,150,1],big:[300,250,1.25]};
+function nf(x){return String(Math.round(x*10)/10)}
+function num(n){return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+/* Per portion (rice, pasta, oats and sweet potato are per gram). Bangladeshi foods come mostly from the Food Composition Table
+   for Bangladesh (INFS, University of Dhaka, 2013). r:1 marks values from standard reference tables or typical product labels.
+   Cooking oil is counted at 1 tsp = 40 kcal. g = [portion text, multiplier for the food guide]. */
+var FOODS={
+  bhat:{n:"Bhat (boiled rice)",k:1.09,p:0.021,f:0.001,c:0.243,g:["100 g cooked rice",100],lbl:function(q){return Math.round(q)+" g cooked rice (or about "+nf(Math.round(q*1.09/119*2)/2)+" ruti)"}},
+  roti:{n:"Ruti (atta)",k:119,p:4.2,f:0.6,c:24.3,g:["1 ruti (35 g atta)",1],lbl:function(q){return q+" ruti"}},
+  dal:{n:"Masur dal",k:135,p:8.3,f:4.7,c:13,g:["1 bowl (30 g dry dal, 1 tsp oil)",1],lbl:function(q){return nf(q)+(q===1?" bowl":" bowls")}},
+  egg:{n:"Egg (boiled or half-fry)",k:67,p:7.2,f:4.2,c:0,g:["1 egg",1],lbl:function(q){return q+(q===1?" egg":" eggs")}},
+  chicken:{n:"Murgir mangsho (skinless)",k:146,p:22.3,f:6.3,c:0,g:["100 g raw weight, curry with 1 tsp oil",1],lbl:function(q){return Math.round(q*100)+" g meat (raw weight)"}},
+  fish:{n:"Rui or tilapia mach",k:145,p:20.6,f:7,c:0,g:["100 g raw weight, curry with 1 tsp oil",1],lbl:function(q){return Math.round(q*100)+" g fish (raw weight)"}},
+  milk:{n:"Dudh (milk)",k:126,p:6.2,f:7.5,c:8.6,g:["1 glass (200 ml)",1],lbl:function(q){return q===1?"1 glass (200 ml)":q+" glasses"}},
+  doi:{n:"Plain doi",k:60,p:3.5,f:3,c:4.5,r:1,g:["100 g (1 small bowl), unsweetened",1],lbl:function(q){return Math.round(q*100)+" g"}},
+  banana:{n:"Kola (banana)",k:95,p:1.3,f:0.8,c:19.2,g:["1 medium",1],lbl:function(q){return q+(q===1?" banana":" bananas")}},
+  shobji:{n:"Shobji bhaji",k:70,p:2,f:4.5,c:6,r:1,g:["1 bowl (100 g veg, 1 tsp oil)",1],lbl:function(q){return nf(q)+(q===1?" bowl":" bowls")}},
+  salad:{n:"Shosha-tomato salad",k:20,p:1,f:0.2,c:4,r:1,g:["1 plate",1],lbl:function(){return "1 plate"}},
+  peanut:{n:"Chinabadam (peanuts)",k:175,p:7,f:15,c:6,r:1,g:["1 handful (30 g)",1],lbl:function(q){return q===1?"1 handful (30 g)":q+" handfuls"}},
+  ghee:{n:"Ghee on your rice",k:45,p:0,f:5,c:0,r:1,g:["1 teaspoon",1],lbl:function(q){return q+" tsp"}},
+  oats:{n:"Rolled oats",k:3.89,p:0.169,f:0.069,c:0.663,r:1,g:["40 g dry oats",40],lbl:function(q){return Math.round(q)+" g dry oats, cooked in water or milk"}},
+  pasta:{n:"Pasta",k:1.58,p:0.058,f:0.009,c:0.309,r:1,g:["100 g cooked",100],lbl:function(q){return Math.round(q)+" g cooked pasta"}},
+  sweetpotato:{n:"Sweet potato",k:0.9,p:0.02,f:0.002,c:0.207,r:1,g:["100 g baked or boiled",100],lbl:function(q){return Math.round(q)+" g, baked or boiled"}},
+  chicki:{n:"Grilled chicken breast",k:180,p:31,f:5,c:0,r:1,g:["100 g cooked weight, little oil",1],lbl:function(q){return Math.round(q*100)+" g cooked weight"}},
+  tuna:{n:"Tuna (canned in water)",k:116,p:25.5,f:0.8,c:0,r:1,g:["100 g drained",1],lbl:function(q){return Math.round(q*100)+" g drained"}},
+  salmon:{n:"Salmon",k:206,p:22,f:12.4,c:0,r:1,g:["100 g cooked weight",1],lbl:function(q){return Math.round(q*100)+" g cooked weight"}},
+  greek:{n:"Plain Greek yogurt",k:110,p:15,f:2.9,c:5.9,r:1,g:["150 g, low fat",1],lbl:function(q){return Math.round(q*150)+" g"}},
+  whey:{n:"Whey protein",k:120,p:24,f:1.5,c:3,r:1,g:["1 scoop (30 g), check your tub label",1],lbl:function(q){return q+(q===1?" scoop":" scoops")+" in water or milk"}},
+  pb:{n:"Peanut butter",k:94,p:4,f:8,c:3.2,r:1,g:["1 tablespoon",1],lbl:function(q){return q+(q===1?" tablespoon":" tablespoons")}},
+  almond:{n:"Almonds",k:174,p:6.4,f:15,c:6.5,r:1,g:["1 handful (30 g)",1],lbl:function(q){return q===1?"1 handful (30 g)":q+" handfuls"}},
+  avocado:{n:"Avocado",k:160,p:2,f:14.7,c:8.5,r:1,g:["half, about 100 g",1],lbl:function(){return "half"}},
+  broccoli:{n:"Steamed broccoli",k:35,p:2.4,f:0.4,c:7.2,r:1,g:["1 bowl (100 g)",1],lbl:function(q){return nf(q)+(q===1?" bowl":" bowls")}},
+  saladi:{n:"Green salad with olive oil",k:60,p:1.5,f:4.5,c:4,r:1,g:["1 bowl, 1 tsp olive oil",1],lbl:function(){return "1 bowl"}},
+  apple:{n:"Apple",k:94,p:0.5,f:0.4,c:25,r:1,g:["1 medium",1],lbl:function(q){return q+(q===1?" apple":" apples")}},
+  olive:{n:"Olive oil",k:40,p:0,f:4.5,c:0,r:1,g:["1 teaspoon",1],lbl:function(q){return q+" tsp"}}
+};
+function nut(id,q){var f=FOODS[id];return {k:f.k*q,p:f.p*q,f:f.f*q,c:f.c*q}}
+function sumM(M){var t={k:0,p:0,f:0,c:0},m,j,n;for(m in M){for(j=0;j<M[m].length;j++){n=nut(M[m][j].id,M[m][j].q);t.k+=n.k;t.p+=n.p;t.f+=n.f;t.c+=n.c}}return t}
+
+function dietCalc(p,i,age){
+  var w=parseFloat(p.w),m=i.h/100,male=p.gender!=="female",g=p.goal,notes=[],delta=0;
+  var bmr=10*w+6.25*i.h-5*age+(male?5:-161);
+  var tdee=bmr*(ACTF[p.act]||1.375);
+  if(g==="lose"){
+    if(i.key==="under"){notes.push("Your BMI is under 18.5, so this plan keeps your calories at maintenance. Cutting calories is not advised at your weight.")}
+    else if(age<18){notes.push("Under 18, this plan does not cut calories while your body is still growing. Focus on regular meals, protein and training, and ask a doctor or dietitian before dieting.")}
+    else delta=-Math.min(0.2*tdee,8.25*w);
+  }else if(g==="gain"){delta=Math.max(300,Math.min(500,0.2*tdee))}
+  else if(g==="muscle"){delta=Math.max(200,tdee*(i.key==="under"?0.15:0.1))}
+  else if(g==="strength"){delta=tdee*0.05}
+  var cal=tdee+delta,floor=male?1500:1200;
+  if(delta<0&&cal<floor){cal=Math.min(floor,tdee);notes.push("Calories are held at "+num(floor)+", a common minimum for adults without a doctor or dietitian.")}
+  cal=Math.round(cal/10)*10;
+  var ref=Math.min(w,27*m*m),gk={lose:1.8,muscle:1.8,gain:1.6,strength:1.6,fit:1.4}[g]||1.4;
+  var prot=Math.round(ref*gk/5)*5;
+  var sh=(g==="muscle"||g==="gain")?0.28:0.25;
+  var fat=Math.round(cal*sh/9),carb=(cal-4*prot-9*fat)/4;
+  if(carb<100){fat=Math.max(30,Math.round((cal-4*prot-400)/9));carb=Math.max(0,(cal-4*prot-9*fat)/4)}
+  return {bmr:bmr,tdee:Math.round(tdee/10)*10,cal:cal,delta:cal-Math.round(tdee/10)*10,wk:(cal-tdee)*7/7700,prot:prot,fat:fat,carb:Math.round(carb),notes:notes};
+}
+
+/* Two food styles. Each has a base day, protein add-ons in priority order, optional trims for very low calories,
+   "flex" foods that fill calories the capped staples cannot, and the staple (carb) for breakfast, lunch and dinner. */
+var STY={
+  bd:{pp:0.022,bcap:476,
+    base:function(add,lean){add("B","egg",2);add("B","shobji",1);add("L","dal",1);add("L","fish",1);add("L","shobji",1);add("L","salad",1);add("S",lean?"doi":"milk",1);add("S","banana",1);add("D","chicken",1);add("D","shobji",1)},
+    trim:function(lean){return [["S","banana"],["L","salad"],["S",lean?"doi":"milk"],["L","shobji"],["B","shobji"]]},
+    prot:function(lean){return lean?[["D","chicken",0.5],["L","fish",0.5],["S","doi",1],["B","egg",1],["L","chicken",0.5],["D","egg",1],["D","dal",1]]:[["B","egg",1],["S","milk",1],["D","chicken",0.5],["L","fish",0.5],["S","peanut",1],["D","egg",1],["L","chicken",0.5],["D","dal",1]]},
+    flex:function(lean){return lean?[["S","doi",1,1],["L","dal",1,1],["D","dal",1,1],["S","banana",1,1],["B","egg",1,1],["S","peanut",1,1],["N","milk",1,1]]:[["N","milk",1,2],["N","banana",1,1],["S","peanut",1,2],["D","egg",1,2],["L","ghee",1,1],["D","ghee",1,1],["L","dal",1,1],["D","roti",1,2],["S","doi",1,1],["S","banana",1,1],["B","egg",1,1],["N","peanut",1,1]]},
+    stap:function(s,kcal){if(s==="B")return {id:"roti",q:Math.max(1,Math.min(6,Math.round(kcal/119)))};return {id:"bhat",q:Math.max(50,Math.round(kcal/1.09/10)*10)}}
+  },
+  intl:{pp:0.03,bcap:400,
+    base:function(add,lean){add("B","egg",2);add("B","milk",1);add("L","chicki",1);add("L","broccoli",1);add("L","saladi",1);add("S","greek",1);add("S","apple",1);add("D",lean?"tuna":"salmon",1);add("D","broccoli",1)},
+    trim:function(){return [["S","apple"],["L","saladi"],["B","milk"],["D","broccoli"]]},
+    prot:function(lean){return [["L","chicki",0.5],["D",lean?"tuna":"salmon",0.5],["S","greek",1],["B","egg",1],["S","whey",1],["D","egg",1]]},
+    flex:function(lean){return lean?[["S","apple",1,1],["L","olive",1,1],["S","greek",1,1],["B","egg",1,1],["S","almond",1,1],["N","milk",1,1]]:[["N","milk",1,2],["S","pb",1,2],["N","banana",1,1],["S","almond",1,2],["D","avocado",1,1],["L","olive",1,2],["D","olive",1,1],["S","apple",1,1],["B","egg",1,1],["S","greek",1,1],["S","whey",1,1],["N","pb",1,1],["N","almond",1,1]]},
+    stap:function(s,kcal){if(s==="B")return {id:"oats",q:Math.max(30,Math.round(kcal/3.89/5)*5)};if(s==="L")return {id:"pasta",q:Math.max(50,Math.round(kcal/1.58/10)*10)};return {id:"sweetpotato",q:Math.max(80,Math.round(kcal/0.9/10)*10)}}
+  }
+};
+
+function buildDiet(p,cal,prot){
+  var sty=STY[p.cuisine]||STY.bd,ap=APPS[p.app]||APPS.mid,lean=(p.goal==="lose");
+  var M={B:[],L:[],S:[],D:[],N:[]};
+  function add(m,id,q){var a=M[m],j;for(j=0;j<a.length;j++){if(a[j].id===id){a[j].q+=q;return}}a.push({id:id,q:q})}
+  function drop(m,id){var a=M[m],j;for(j=0;j<a.length;j++){if(a[j].id===id){a.splice(j,1);return}}}
+  sty.base(add,lean);
+  var order=sty.prot(lean),fx=sumM(M),minS=Math.max(200,0.2*cal),j,o;
+  var trim=sty.trim(lean),ti=0;
+  while(fx.k+minS>cal&&ti<trim.length){drop(trim[ti][0],trim[ti][1]);ti++;fx=sumM(M)}
+  /* the staples are capped by the person's usual plate, in kcal */
+  var kB=sty.bcap*ap[2],kL=ap[0]*1.09,kD=ap[1]*1.09;
+  /* staples carry some protein too, so count that before adding more protein foods */
+  for(j=0;j<order.length;j++){
+    if(fx.p+Math.min(cal-fx.k,kB*0.5+kL+kD)*sty.pp>=prot*0.97)break;
+    o=order[j];
+    if(fx.k+FOODS[o[1]].k*o[2]+minS>cal)continue;
+    add(o[0],o[1],o[2]);fx=sumM(M);
+  }
+  var S=Math.max(100,cal-fx.k);
+  var tk={B:Math.min(kB,0.22*S),L:Math.min(kL,0.42*S),D:Math.min(kD,0.36*S)};
+  var st={},stK=0;
+  function setStaples(){stK=0;["B","L","D"].forEach(function(s){var it=sty.stap(s,tk[s]);st[s]=it;stK+=nut(it.id,it.q).k})}
+  setStaples();
+  /* calories the capped staples cannot cover go to other foods, in priority order */
+  var left=cal-fx.k-stK,cnt={},guard=0,flex=sty.flex(lean),hit,fi,f,key,fk;
+  while(left>70&&guard++<40){
+    hit=false;
+    for(fi=0;fi<flex.length;fi++){
+      f=flex[fi];key=f[0]+f[1];fk=FOODS[f[1]].k*f[2];
+      if((cnt[key]||0)>=f[3]||fk>left+40)continue;
+      add(f[0],f[1],f[2]);cnt[key]=(cnt[key]||0)+1;left-=fk;hit=true;break;
+    }
+    if(!hit)break;
+  }
+  /* last resort: the target is more than a normal plate plus all flex foods, so stretch lunch and dinner */
+  var stretch=false;
+  fx=sumM(M);
+  if(cal-fx.k-stK>80){var ex=cal-fx.k-stK;stretch=ex>200;tk.L+=ex*0.5;tk.D+=ex*0.5;setStaples()}
+  ["B","L","D"].forEach(function(s){M[s].unshift(st[s])});
+  var defs=[["B","Breakfast","8–9 am"],["L","Lunch","1–2 pm"],["S","Evening snack","about 5 pm"],["D","Dinner","8–9 pm"],["N","Before bed","about 10 pm"]],out=[],tot={k:0,p:0,f:0,c:0};
+  defs.forEach(function(d){
+    var a=M[d[0]];if(!a.length)return;
+    var mt={k:0,p:0};
+    var items=a.map(function(it){var n=nut(it.id,it.q),fd=FOODS[it.id];mt.k+=n.k;mt.p+=n.p;tot.k+=n.k;tot.p+=n.p;tot.f+=n.f;tot.c+=n.c;return {id:it.id,qty:it.q,n:fd.n,q:fd.lbl(it.q),k:n.k,p:n.p}});
+    out.push({name:d[1],time:d[2],items:items,k:mt.k,p:mt.p});
+  });
+  return {meals:out,tot:tot,stretch:stretch};
+}
+
+var TIPS={
+  bd:{
+    lose:["Keep bhat to the amounts in the plan and fill the plate with shobji and dal. Rice is where most calories hide.",
+      "Cut fuchka, singara, puri, fried snacks, soft drinks, juice and sweet chai first. They add calories without filling you up.",
+      "Use about 1 teaspoon of oil per curry bowl. One big spoon of oil adds more than 100 kcal. Ilish and beef are rich, so keep those portions small.",
+      "Aim to lose about 0.5 kg a week. If the scale has not moved after 2 to 3 weeks, cut 100 to 150 kcal, mostly from rice."],
+    gain:["Eat 4 to 5 times a day and never skip breakfast. Add a glass of milk with a banana before bed.",
+      "If a big plate of bhat is hard to finish, add calories in smaller foods: chinabadam, a teaspoon of ghee on rice, eggs, khichuri and full-fat milk.",
+      "Aim to gain 0.25 to 0.5 kg a week. If your weight has not moved after 2 weeks, add 200 kcal, for example one more glass of milk and a banana.",
+      "Train with weights 3 days a week so the weight you gain is muscle, not only fat."],
+    muscle:["Spread protein over 4 meals instead of one big dinner. Every meal in the plan has a protein food.",
+      "Have a banana and milk 1 to 2 hours before training, and eggs or chicken with rice after it.",
+      "Slow gain, around 0.2 to 0.3 kg a week, is mostly muscle. If you gain faster, trim the snacks.",
+      "Do not cut rice to look lean while building. Carbs fuel your training."],
+    strength:["Do not train hungry. Eat rice or ruti with protein 2 to 3 hours before heavy sessions.",
+      "Keep your weight steady or slowly rising. Strength follows food and sleep as much as training.",
+      "Protein at every meal, and an egg or doi as an easy snack."],
+    fit:["Keep 3 balanced meals and one snack. Half the plate shobji, a quarter protein, a quarter bhat or ruti.",
+      "Walk 30 minutes a day on top of your workouts.",
+      "If your weight drifts up or down for 3 weeks in a row, change rice by about 50 g per meal."]
+  },
+  intl:{
+    lose:["Keep the pasta, oats and sweet potato to the amounts in the plan and fill half your plate with vegetables.",
+      "Cut soft drinks, juice, fast food, fried snacks and desserts first. They add calories without filling you up.",
+      "Measure oils. One teaspoon of olive oil is 40 kcal and a splash from the bottle is often 3 or 4 times that.",
+      "Aim to lose about 0.5 kg a week. If the scale has not moved after 2 to 3 weeks, cut 100 to 150 kcal, mostly from the starch."],
+    gain:["Eat 4 to 5 times a day and never skip breakfast. Add a glass of milk with a banana before bed.",
+      "Add calories in foods that are easy to eat: peanut butter, almonds, avocado, olive oil and full-fat milk.",
+      "Aim to gain 0.25 to 0.5 kg a week. If your weight has not moved after 2 weeks, add 200 kcal, for example one more glass of milk and a banana.",
+      "Train with weights 3 days a week so the weight you gain is muscle, not only fat."],
+    muscle:["Spread protein over 4 meals instead of one big dinner. Every meal in the plan has a protein food.",
+      "Have a banana and milk, or oats, 1 to 2 hours before training. Eat chicken, fish or eggs with a starch after it.",
+      "Slow gain, around 0.2 to 0.3 kg a week, is mostly muscle. If you gain faster, trim the snacks.",
+      "Do not cut carbs to look lean while building. They fuel your training."],
+    strength:["Do not train hungry. Eat a starch with protein 2 to 3 hours before heavy sessions.",
+      "Keep your weight steady or slowly rising. Strength follows food and sleep as much as training.",
+      "Protein at every meal, and Greek yogurt or eggs as an easy snack."],
+    fit:["Keep 3 balanced meals and one snack. Half the plate vegetables, a quarter protein, a quarter starch.",
+      "Walk 30 minutes a day on top of your workouts.",
+      "If your weight drifts up or down for 3 weeks in a row, change the starch by about 50 g per meal."]
+  },
+  all:["Drink 2.5 to 3 litres of water a day, more in summer and on training days.","Sleep 7 to 8 hours. Poor sleep makes hunger harder to control and slows recovery."]
+};
+var GUIDE={
+  bd:[["Protein foods",["chicken","fish","egg","dal","milk","doi","peanut"]],["Carbs",["bhat","roti","banana"]],["Vegetables and fats",["shobji","salad","ghee"]]],
+  intl:[["Protein foods",["chicki","tuna","salmon","egg","greek","whey","milk"]],["Carbs",["oats","pasta","sweetpotato","banana","apple"]],["Vegetables and fats",["broccoli","saladi","pb","almond","avocado","olive"]]]
+};
+var SWAPS=[
+  ["150 g cooked bhat · 164 kcal","130 g cooked brown rice, 100 g cooked pasta, 180 g sweet potato or 190 g boiled potato"],
+  ["1 ruti · 119 kcal","30 g dry oats, or 1½ slices of whole-wheat bread"],
+  ["1 bowl masur dal · 135 kcal, 8 g protein","100 g cooked kidney beans or chickpeas (about 9 g protein), or 100 g firm tofu (144 kcal, 17 g protein)"],
+  ["100 g rui or tilapia, raw weight · 145 kcal, 21 g protein","100 g canned tuna in water (116 kcal, 25 g protein) or 100 g cooked salmon (206 kcal, 22 g protein)"],
+  ["100 g murgir mangsho, raw weight · 146 kcal, 22 g protein","70 g grilled chicken breast, cooked weight"],
+  ["1 glass milk · 126 kcal, 6 g protein","150 g plain Greek yogurt (110 kcal, 15 g protein)"],
+  ["1 handful chinabadam · 175 kcal","30 g almonds (174 kcal) or 2 tablespoons of peanut butter (188 kcal)"]
+];
+
+/* ---------- views ---------- */
+function radio(name,val,title,sub,checked){
+  var id=name+"-"+val;
+  return '<div class="choice"><input type="radio" id="'+id+'" name="'+name+'" value="'+val+'"'+(checked?" checked":"")+'><label for="'+id+'"><strong>'+title+'</strong>'+(sub?'<small>'+sub+'</small>':"")+'</label></div>';
+}
+function viewMe(){
+  var p=st.p;
+  var g=radio("gender","male","Male","",p.gender==="male")+radio("gender","female","Female","",p.gender==="female");
+  var goals=GOALS.map(function(x){return radio("goal",x[0],x[1],x[2],p.goal===x[0])}).join("");
+  var places=PLACES.map(function(x){return radio("place",x[0],x[1],x[2],p.place===x[0])}).join("");
+  var exps=EXPS.map(function(x){return radio("exp",x[0],x[1],x[2],p.exp===x[0])}).join("");
+  var acts=ACTS.map(function(x){return radio("act",x[0],x[1],x[2],p.act===x[0])}).join("");
+  var apps=APPL.map(function(x){return radio("app",x[0],x[1],x[2],p.app===x[0])}).join("");
+  return '<h1>Start here</h1>'+
+  '<p class="lede">Enter your numbers, pick a goal, and the plan builds itself. The values below are examples, so change them to yours.</p>'+
+  '<section class="sec"><h2>Body</h2><div class="choices" style="grid-template-columns:repeat(2,minmax(0,1fr))">'+g+'</div>'+
+  '<div class="row row3"><label class="field" for="in-ft">Feet<input id="in-ft" type="number" inputmode="numeric" min="3" max="7" value="'+p.ft+'"></label>'+
+  '<label class="field" for="in-in">Inches<input id="in-in" type="number" inputmode="decimal" min="0" max="11" value="'+p.inch+'"></label>'+
+  '<label class="field" for="in-w">Weight (kg)<input id="in-w" type="number" inputmode="decimal" min="25" max="250" value="'+p.w+'"></label></div>'+
+  '<div class="row"><label class="field" for="in-age">Age (years)<input id="in-age" type="number" inputmode="numeric" min="13" max="80" value="'+p.age+'"></label></div></section>'+
+  '<div id="result" class="sec" aria-live="polite"></div>'+
+  '<section class="sec"><h2>Goal</h2><div class="choices">'+goals+'</div></section>'+
+  '<section class="sec"><h2>Where you train</h2><div class="choices">'+places+'</div></section>'+
+  '<section class="sec"><h2>Training so far</h2><div class="choices">'+exps+'</div></section>'+
+  '<section class="sec"><h2>Rest of your day</h2><div class="choices">'+acts+'</div></section>'+
+  '<section class="sec"><h2>Your usual plate of bhat</h2><div class="choices">'+apps+'</div></section>'+
+  '<button type="button" class="btn" data-act="plan">See my plan</button>'+
+  '<button type="button" class="btn ghost" data-act="tab" data-t="diet">See my diet</button>'+
+  '<p class="fine">General fitness guidance for healthy adults, not medical advice. Stop if something hurts, and talk to a doctor first if you have an injury or a health condition.</p>';
+}
+function resultHtml(){
+  var p=st.p,i=bmiInfo(p);
+  if(!i)return '<div class="card"><p class="note" style="margin:0">Enter a height between 3 and 7 feet (inches 0 to 11) and a weight between 25 and 250 kg to see your BMI.</p></div>';
+  var pos=Math.max(0,Math.min(100,(i.b-15)/25*100));
+  var notes="";
+  if(i.key==="under"&&p.goal==="lose")notes+='<p class="note warn">Your BMI is already below 18.5, so fat loss may not be the right goal. Build muscle or Stay fit usually suits this range better.</p>';
+  if(i.key==="obese")notes+='<p class="note warn">Go gradually: start with the lighter sessions, rest between workout days, and add a daily walk.</p>';
+  if(p.goal==="gain"&&i.b>=25)notes+='<p class="note warn">Your BMI is already 25 or above, so gaining weight may not be what you need. Build muscle or Stay fit usually suits this range better.</p>';
+  return '<div class="card"><div class="bmihead"><div><div class="kk">Your BMI</div><div class="bmi">'+i.b.toFixed(1)+'</div></div>'+
+  '<span class="pill p-'+i.key+'"><i></i>'+i.cat+'</span></div>'+
+  '<div class="gwrap"><div class="gauge" role="img" aria-label="BMI scale from 15 to 40, your BMI is '+i.b.toFixed(1)+'">'+
+  '<span style="width:14%;background:var(--c-under)"></span><span style="width:26%;background:var(--c-ok)"></span><span style="width:20%;background:var(--c-over)"></span><span style="width:40%;background:var(--c-obese)"></span></div>'+
+  '<div class="mk" style="left:'+pos+'%"></div>'+
+  '<div class="ticks"><span style="left:14%">18.5</span><span style="left:40%">25</span><span style="left:60%">30</span></div></div>'+
+  '<p>Healthy weight range for '+i.ft+' ft '+(Math.round(i.inch*10)/10)+' in: <b>'+i.lo.toFixed(1)+'–'+i.hi.toFixed(1)+' kg</b></p>'+
+  '<p class="note">For South Asian adults, health risk can start from a lower BMI (around 23), so treat this as a rough guide.</p>'+notes+'</div>'+targetsHtml();
+}
+function pbar(v,t){
+  var pct=t>0?Math.round(v/t*100):0;
+  return '<div class="bt" aria-hidden="true"><span style="width:'+Math.min(100,pct)+'%"></span></div><p class="bn">'+pct+'% of your daily protein target</p>';
+}
+function barRow(label,v,t,unit){
+  var pct=t>0?Math.round(v/t*100):0;
+  return '<div class="brow"><div class="bl"><span>'+label+'</span><span>'+num(v)+' / '+num(t)+unit+'</span></div><div class="bt" aria-hidden="true"><span style="width:'+Math.min(100,pct)+'%"></span></div></div>';
+}
+function planBars(pl,d){
+  return '<section class="sec"><h2>Plan vs target</h2><div class="card">'+barRow("Calories",pl.tot.k,d.cal," kcal")+barRow("Protein",pl.tot.p,d.prot," g")+barRow("Carbs",pl.tot.c,d.carb," g")+barRow("Fat",pl.tot.f,d.fat," g")+'<p class="note" style="margin:10px 0 0">Close is good. Within 10% either way is fine.</p></div></section>';
+}
+function targetsHtml(){
+  var p=st.p,i=bmiInfo(p),age=parseFloat(p.age);
+  if(!i||!(age>=13&&age<=80))return "";
+  var d=dietCalc(p,i,age),w=parseFloat(p.w),bd=p.cuisine!=="intl";
+  var fiber=Math.max(25,Math.round(d.cal/1000*14)),water=Math.round(w*0.035*10)/10;
+  var sugar=Math.round(d.cal*0.1/4/5)*5,pm=Math.round(d.prot/4/5)*5;
+  function row(t,s,r){return '<div class="frow"><span class="t">'+t+'<span class="s">'+s+'</span></span><span class="r">'+r+'</span></div>'}
+  var rows=row("Calories","Goal: "+lab(GOALS,p.goal),num(d.cal)+" kcal")+
+    row("Protein","About "+pm+" g in each of 4 meals",d.prot+" g")+
+    row("Carbs","Main energy for training",d.carb+" g")+
+    row("Fat","Hormones and health",d.fat+" g")+
+    row("Fiber","14 g per 1,000 kcal, never under 25 g. Keeps you full","at least "+fiber+" g")+
+    row("Water","35 ml per kg. More in summer and on training days",nf(water)+" L")+
+    row("Added sugar","10% of calories at most","under "+sugar+" g")+
+    row("Salt","WHO limit for adults","under 5 g");
+  var ids=bd?["egg","dal","chicken","fish","milk","doi"]:["egg","chicki","tuna","greek","whey","milk"];
+  var foods=ids.map(function(id){var f=FOODS[id];return row(f.n+(f.r?" †":""),f.g[0],nf(f.p*f.g[1])+" g protein")}).join("");
+  var micro;
+  if(age>=19&&age<=50){
+    var iron=p.gender==="female"?18:8;
+    micro=row("Calcium",bd?"Milk, doi, small fish eaten whole, shak":"Milk, Greek yogurt, almonds, broccoli","1,000 mg")+
+      row("Iron",bd?"Dal, shak, chola, red meat, liver":"Beans, spinach, red meat, tuna",iron+" mg")+
+      row("Vitamin D","Sunlight, egg yolk, fish","15 mcg (600 IU)");
+  }else{
+    micro='<p class="note">Vitamin and mineral needs are different at your age. Ask a doctor or dietitian for your numbers.</p>';
+  }
+  return '<div class="card" style="margin-top:12px"><div class="kk">Your daily targets</div>'+rows+
+    '<h3 class="gh">Protein foods</h3>'+foods+
+    '<h3 class="gh">Fiber foods</h3><p class="note" style="margin:6px 0 0">Dal, shobji, shak, fruit, chola, oats, whole-wheat ruti. Add one fiber food to every meal.</p>'+
+    '<h3 class="gh">Vitamins and minerals</h3>'+micro+
+    '<p class="fine" style="margin-top:14px">General guide for healthy adults, not medical advice. Vitamin and mineral values are US reference intakes for adults 19 to 50. If you are unsure about iron or vitamin D, ask a doctor about a blood test before taking any supplement. † = standard reference value.</p>'+
+    '<button type="button" class="btn" data-act="tab" data-t="diet">See meals for these targets</button></div>';
+}
+function updateResult(){var el=document.getElementById("result");if(el)el.innerHTML=resultHtml()}
+
+function exRow(e,i,r){
+  return '<button type="button" class="exrow" data-act="ex" data-id="'+e.id+'"><span class="n">'+(i!=null?i+1:"")+'</span>'+
+  '<span class="t">'+e.n+'<span class="s">'+mname(e.m)+' · '+EQUIP[e.e]+(POSES[e.id]?' · Animated':'')+'</span></span>'+
+  (r?'<span class="r">'+r.sets+' × '+r.reps+'</span>':'<span class="pips" aria-label="'+LEVELS[e.l]+'">'+"●●●".slice(0,e.l)+'<span style="color:var(--line)">'+"●●●".slice(e.l)+'</span></span>')+'</button>';
+}
+function viewPlan(){
+  var p=st.p,plan=buildPlan(p);
+  if(st.day>=plan.length)st.day=0;
+  var d=plan[st.day],n=plan.length;
+  var sample=rx({id:"x",m:"chest"},p);
+  var chips=plan.map(function(x,i){return '<button type="button" class="chip" data-act="day" data-i="'+i+'" aria-pressed="'+(i===st.day)+'">Day '+(i+1)+'</button>'}).join("");
+  var rows=d.list.map(function(e,i){return exRow(e,i,rx(e,p))}).join("");
+  return '<h1>Your week</h1>'+
+  '<p class="lede">'+lab(GOALS,p.goal)+' · '+lab(PLACES,p.place)+' · '+lab(EXPS,p.exp)+'</p>'+
+  '<div class="strip"><span><b>'+n+'</b> days a week</span><span><b>'+sample.sets+'</b> sets on main lifts</span><span>rest <b>'+fmtRest(sample.rest)+'</b></span></div>'+
+  '<p class="note">Suggested days: '+DAYLABELS[n]+'. Take a rest day between sessions.</p>'+
+  '<div class="chips" role="group" aria-label="Training day">'+chips+'</div>'+
+  '<div class="dayhead"><h2>'+d.name+'</h2><span>'+d.list.length+' exercises · about '+d.mins+' min</span></div>'+
+  '<p class="note" style="margin:0 0 12px">Warm up for 5 minutes with easy walking or cycling, then do one light set of your first exercise.</p>'+
+  rows+
+  (p.goal==="lose"?'<p class="note">Finish with 10–20 minutes of brisk walking, cycling or skipping.</p>':'')+
+  '<p class="note">When you can finish every set at the top of the rep range with good form, add a little weight or one more rep next time.</p>'+
+  '<button type="button" class="btn" data-act="tab" data-t="diet">See my diet</button>'+
+  '<button type="button" class="btn ghost" data-act="tab" data-t="me">Change my details</button>';
+}
+function viewDiet(){
+  var p=st.p,i=bmiInfo(p),age=parseFloat(p.age);
+  if(!i||!(age>=13&&age<=80))return '<h1>Your diet</h1><p class="lede">Add your height, weight and age, and your calorie target and food plan appear here.</p><button type="button" class="btn" data-act="tab" data-t="me">Add my details</button>';
+  var bd=p.cuisine!=="intl",sk=bd?"bd":"intl";
+  var d=dietCalc(p,i,age),pl=buildDiet(p,d.cal,d.prot);
+  var kp=d.prot*4,kf=d.fat*9,kc=Math.max(0,d.cal-kp-kf),sum=(kp+kf+kc)||1;
+  var dl=d.delta,dtxt=Math.abs(dl)<20?"At maintenance":(dl>0?"+":"−")+num(Math.abs(dl))+" kcal "+(dl>0?"above":"below")+" maintenance";
+  var wk=d.wk,wtxt=Math.abs(wk)<0.05?"Your weight should stay about the same.":"Expect to "+(wk<0?"lose":"gain")+" about "+nf(Math.abs(wk))+" kg a week.";
+  var notes=d.notes.map(function(n){return '<p class="note warn">'+n+'</p>'}).join("");
+  if(pl.tot.p<d.prot*0.88)notes+='<p class="note warn">Protein in this sample day is a little under your target because calories are tight. Add one more egg or 100 g of chicken or fish if you can.</p>';
+  if(pl.stretch)notes+='<p class="note warn">Your calorie target is more than your usual plate plus snacks can cover, so lunch and dinner go above your usual size. You can also split the day into 5 or 6 smaller meals.</p>';
+  var meals=pl.meals.map(function(m){
+    return '<div class="meal"><div class="mhead"><h3>'+m.name+'</h3><span>'+m.time+' · '+num(m.k)+' kcal · '+Math.round(m.p)+' g protein</span></div>'+pbar(m.p,d.prot)+
+    m.items.map(function(it){return '<div class="frow"><span class="t">'+it.n+'<span class="s">'+it.q+'</span></span><span class="r">'+num(it.k)+' kcal · '+Math.round(it.p)+' g</span></div>'}).join("")+'</div>';
+  }).join("");
+  var guide=GUIDE[sk].map(function(gr){
+    return '<h3 class="gh">'+gr[0]+'</h3>'+gr[1].map(function(id){var f=FOODS[id],m=f.g[1];return '<div class="frow"><span class="t">'+f.n+(f.r?' †':'')+'<span class="s">'+f.g[0]+'</span></span><span class="r">'+num(f.k*m)+' kcal · '+nf(f.p*m)+' g</span></div>'}).join("");
+  }).join("");
+  var swaps=SWAPS.map(function(s){return '<div class="frow"><span class="t">'+s[0]+'</span><span class="r" style="white-space:normal;max-width:52%">'+s[1]+'</span></div>'}).join("");
+  var tips=(TIPS[sk][p.goal]||[]).concat(TIPS.all).map(function(t){return '<li>'+t+'</li>'}).join("");
+  var styleChips='<div class="chips" role="group" aria-label="Food style"><button type="button" class="chip" data-act="cuisine" data-c="bd" aria-pressed="'+bd+'">Bangladeshi food</button><button type="button" class="chip" data-act="cuisine" data-c="intl" aria-pressed="'+!bd+'">International food</button></div>';
+  var lede=bd?'Built around bhat, ruti, dal, dim, mach and murgi.':'Built around oats, pasta, sweet potato, chicken, tuna and Greek yogurt.';
+  return '<h1>Your diet</h1><p class="lede">'+lab(GOALS,p.goal)+' · '+lab(ACTS,p.act)+'. '+lede+'</p>'+styleChips+notes+
+  '<div class="card sec"><div class="kk">Daily target</div><div class="bmihead"><div class="bmi">'+num(d.cal)+'<span style="font-size:28px"> kcal</span></div><span class="pill">'+dtxt+'</span></div>'+
+  '<p class="note">Your body burns about '+num(d.tdee)+' kcal a day with this training. '+wtxt+'</p>'+
+  '<div class="macros"><div class="macro"><b>'+d.prot+' g</b><span>Protein</span></div><div class="macro"><b>'+d.carb+' g</b><span>Carbs</span></div><div class="macro"><b>'+d.fat+' g</b><span>Fat</span></div></div>'+
+  '<div class="mbar" role="img" aria-label="Calories from protein, carbs and fat"><span style="width:'+(kp/sum*100).toFixed(1)+'%;background:var(--accent)"></span><span style="width:'+(kc/sum*100).toFixed(1)+'%;background:var(--c-ok)"></span><span style="width:'+(kf/sum*100).toFixed(1)+'%;background:var(--c-over)"></span></div>'+
+  '<div class="legend"><span><i style="background:var(--accent)"></i>Protein '+Math.round(kp/sum*100)+'%</span><span><i style="background:var(--c-ok)"></i>Carbs '+Math.round(kc/sum*100)+'%</span><span><i style="background:var(--c-over)"></i>Fat '+Math.round(kf/sum*100)+'%</span></div></div>'+
+  planBars(pl,d)+'<section class="sec"><h2>A day of '+(bd?'Bangladeshi':'international')+' food</h2>'+meals+
+  '<div class="tot"><span>Plan total: '+num(pl.tot.k)+' kcal · '+Math.round(pl.tot.p)+' g protein</span><span>Target: '+num(d.cal)+' kcal · '+d.prot+' g</span></div>'+
+  '<p class="note">Rice, pasta and the other starches follow your usual plate size. Change it on the Me tab. Swap foods inside a meal as you like.</p></section>'+
+  '<section class="sec"><h2>Food guide</h2><p class="note" style="margin:0">Calories and grams of protein per portion.</p>'+guide+'</section>'+
+  '<section class="sec"><h2>Swap table</h2><p class="note" style="margin:0">About the same calories, so you can mix both styles.</p>'+swaps+'</section>'+
+  '<section class="sec"><h2>Rules that work</h2><ul class="tips">'+tips+'</ul></section>'+
+  '<p class="fine">These are estimates, usually within 10 to 15 percent. Bangladeshi food values come from the Food Composition Table for Bangladesh (INFS, University of Dhaka, 2013); items marked † come from standard reference tables or typical product labels. Calorie targets use the Mifflin-St Jeor equation. General guidance for healthy adults, not medical advice. If you have diabetes, kidney or heart disease, are pregnant, or have ever had an eating disorder, speak to a doctor or dietitian first.</p>';
+}
+var FILTERS=[["all","All"],["none","Bodyweight"],["db","Dumbbells"],["gym","Gym"]];
+function filterChips(){
+  return '<div class="chips" role="group" aria-label="Equipment">'+FILTERS.map(function(f){return '<button type="button" class="chip" data-act="filter" data-f="'+f[0]+'" aria-pressed="'+(st.filter===f[0])+'">'+f[1]+'</button>'}).join("")+'</div>';
+}
+function inFilter(e){return st.filter==="all"||e.e===st.filter}
+function viewMuscles(){
+  var cards=MUSCLES.map(function(m){
+    var c=EX.filter(function(e){return e.m===m[0]&&inFilter(e)}).length;
+    return '<button type="button" class="mcard" data-act="muscle" data-m="'+m[0]+'"'+(c?"":" disabled")+'><strong>'+m[1]+'</strong><span>'+c+(c===1?" exercise":" exercises")+'</span></button>';
+  }).join("");
+  return '<h1>Pick a muscle</h1><p class="lede">Every exercise for one muscle in one place.</p>'+filterChips()+'<div class="mgrid">'+cards+'</div>';
+}
+function viewMuscle(){
+  var list=EX.filter(function(e){return e.m===st.muscle&&inFilter(e)});
+  return '<button type="button" class="back" data-act="back">← All muscles</button><h1>'+mname(st.muscle)+'</h1>'+
+  '<p class="lede">'+list.length+' exercises, easiest first.</p>'+filterChips()+
+  '<div class="sec" style="margin-top:16px">'+list.map(function(e){return exRow(e,null,null)}).join("")+'</div>';
+}
+function viewEx(){
+  var e=byId(st.ex),r=rx(e,st.p);
+  var yt="https://www.youtube.com/results?search_query="+encodeURIComponent(e.n+" proper form");
+  var steps=e.steps.map(function(s){return "<li>"+s+"</li>"}).join("");
+  return '<button type="button" class="back" data-act="back">← Back</button>'+
+  '<div class="kk" style="margin-top:6px">'+mname(e.m)+'</div><h1 style="margin-top:0">'+e.n+'</h1>'+
+  '<div class="tags"><span class="tag">'+EQUIP[e.e]+'</span><span class="tag">'+LEVELS[e.l]+'</span></div>'+
+  figHtml(e)+
+  '<section class="sec"><h2>How to do it</h2><ol class="steps">'+steps+'</ol></section>'+
+  '<section class="sec"><h2>Coach notes</h2><div class="cues"><div class="cue"><b>Tip</b>'+e.tip+'</div><div class="cue bad"><b>Common mistake</b>'+e.bad+'</div></div></section>'+
+  '<section class="sec"><h2>Your target</h2><p class="target">'+r.sets+' sets × '+r.reps+'<br>Rest '+fmtRest(r.rest)+' between sets</p></section>'+
+  '<a class="btn" href="'+yt+'" target="_blank" rel="noopener noreferrer">Watch form videos on YouTube ↗</a>'+
+  '<p class="fine">General fitness guidance for healthy adults, not medical advice. Stop if something hurts.</p>';
+}
+
+/* ---------- render + events ---------- */
+var app=document.getElementById("app");
+function updateTabs(){
+  var bs=document.querySelectorAll("[data-tab]");
+  for(var i=0;i<bs.length;i++){
+    if(bs[i].getAttribute("data-tab")===st.tab)bs[i].setAttribute("aria-current","page");else bs[i].removeAttribute("aria-current");
+  }
+}
+function render(){
+  stopAnim();
+  var h;
+  if(st.ex)h=viewEx();
+  else if(st.tab==="muscles")h=st.muscle?viewMuscle():viewMuscles();
+  else if(st.tab==="diet")h=viewDiet();
+  else h=st.tab==="plan"?viewPlan():viewMe();
+  app.innerHTML=h;
+  if(st.ex&&POSES[st.ex])startAnim(st.ex);
+  if(st.tab==="me"&&!st.ex)updateResult();
+  updateTabs();
+}
+function setTab(t){
+  st.tab=t;st.muscle=null;st.ex=null;
+  try{if((location.hash||"").replace("#","")!==t)location.hash=t}catch(e){}
+  render();window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",function(){
+  var t=readHash();
+  if(t!==st.tab||st.ex||st.muscle){st.tab=t;st.muscle=null;st.ex=null;render();window.scrollTo(0,0)}
+});
+document.querySelector(".tabs").addEventListener("click",function(ev){
+  var b=ev.target.closest("[data-tab]");if(b)setTab(b.getAttribute("data-tab"));
+});
+app.addEventListener("input",function(ev){
+  var t=ev.target;
+  var map={"in-ft":"ft","in-in":"inch","in-w":"w","in-age":"age"};
+  if(map[t.id]){st.p[map[t.id]]=t.value;save();updateResult()}
+});
+app.addEventListener("change",function(ev){
+  var t=ev.target;
+  if(t&&t.type==="radio"){st.p[t.name]=t.name==="exp"?+t.value:t.value;st.day=0;save();updateResult()}
+});
+app.addEventListener("click",function(ev){
+  var b=ev.target.closest("[data-act]");if(!b)return;
+  var a=b.getAttribute("data-act");
+  if(a==="plan"){setTab("plan")}
+  else if(a==="tab"){setTab(b.getAttribute("data-t"))}
+  else if(a==="day"){st.day=+b.getAttribute("data-i");render()}
+  else if(a==="ex"){st.ex=b.getAttribute("data-id");render();window.scrollTo(0,0)}
+  else if(a==="muscle"){st.muscle=b.getAttribute("data-m");render();window.scrollTo(0,0)}
+  else if(a==="filter"){st.filter=b.getAttribute("data-f");render()}
+  else if(a==="cuisine"){st.p.cuisine=b.getAttribute("data-c");save();render()}
+  else if(a==="view"){
+    anim.view=b.getAttribute("data-v");anim.dirty=true;
+    var vs=app.querySelectorAll('[data-act="view"]');
+    for(var vi=0;vi<vs.length;vi++)vs[vi].setAttribute("aria-pressed",String(vs[vi]===b));
+  }
+  else if(a==="pause"){anim.paused=!anim.paused;anim.dirty=true;b.setAttribute("aria-pressed",String(anim.paused));b.textContent=anim.paused?"Play":"Pause"}
+  else if(a==="slow"){anim.slow=!anim.slow;b.setAttribute("aria-pressed",String(anim.slow))}
+  else if(a==="back"){if(st.ex)st.ex=null;else st.muscle=null;render();window.scrollTo(0,0)}
+});
+render();
+})();
+</script>
+
+</body></html>
